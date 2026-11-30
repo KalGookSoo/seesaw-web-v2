@@ -83,7 +83,9 @@ function EventRow({ event }: Readonly<{ event: VEventResponse }>) {
 export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const { showToast } = useToast();
   const [month, setMonth] = useState(() => new Date());
-  const [view, setView] = useState<'month' | 'week' | 'day' | 'gantt'>('month')
+  const [mode, setMode] = useState<'calendar' | 'gantt'>('calendar');
+  const [calendarPeriod, setCalendarPeriod] = useState<'month' | 'week' | 'day'>('month');
+  const view = mode === 'gantt' ? 'gantt' : calendarPeriod;
   const [ganttPeriod, setGanttPeriod] = useState<'day' | 'week'>('week');
   const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
   const selection = useScheduleSelection();
@@ -153,11 +155,6 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
     }
   }
 
-  function changeView(nextView: 'month' | 'week' | 'day' | 'gantt') {
-    setMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
-    setView(nextView);
-  }
-
   async function copySubscriptionUrl() {
     try {
       await navigator.clipboard.writeText(subscriptionUrl);
@@ -191,21 +188,26 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
         </div>
       </header>
 
-      <div role="tablist" aria-label="캘린더 보기" className="border-default-separator flex border-b px-3 sm:px-5">
-        {([['month', '월별'], ['week', '주간'], ['day', '일별'], ['gantt', '간트']] as const).map(([value, label], index, tabs) => (
-          <button key={value} id={`calendar-tab-${value}`} type="button" role="tab" aria-selected={view === value} aria-controls="calendar-view-panel" tabIndex={view === value ? 0 : -1} onClick={() => changeView(value)} onKeyDown={(event) => {
+      <div role="tablist" aria-label="일정 표시 방식" className="border-default-separator flex border-b px-3 sm:px-5">
+        {([['calendar', '캘린더'], ['gantt', '간트']] as const).map(([value, label], index, tabs) => (
+          <button key={value} id={`schedule-mode-${value}`} type="button" role="tab" aria-selected={mode === value} aria-controls="calendar-view-panel" tabIndex={mode === value ? 0 : -1} onClick={() => setMode(value)} onKeyDown={(event) => {
             const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
             if (next < 0) return;
             event.preventDefault();
-            changeView(tabs[next][0]);
-            (event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next])?.focus();
-          }} className="editorial-tab"><span aria-hidden="true" className="text-default-tertiary-label mr-2 text-[0.65rem] tabular-nums">0{index + 1}</span>{label}</button>
+            setMode(tabs[next][0]);
+            event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+          }} className="editorial-tab">{label}</button>
         ))}
       </div>
+      {mode === 'calendar' ? <div role="group" aria-label="캘린더 표시 기간" className="border-default-separator flex gap-1 border-b px-4 py-2 sm:px-5">
+        {([['month', '월별'], ['week', '주간'], ['day', '일별']] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={calendarPeriod === value} onClick={() => setCalendarPeriod(value)} className={`min-h-11 px-4 text-sm transition-colors ${calendarPeriod === value ? 'bg-default-primary-soft text-default-label font-semibold' : 'text-default-secondary-label hover:bg-default-fill'}`}>{label}</button>
+        ))}
+      </div> : null}
 
       <ScheduleInsights categoryId={categoryId} visibleEvents={events} visibleStart={`${dateKey(days[0])}T00:00:00`} visibleEnd={`${dateKey(calendarRange(days).end)}T00:00:00`} visibleLoading={loading} visibleError={error} filtered={Boolean(query?.trim())} />
 
-      <div id="calendar-view-panel" role="tabpanel" aria-labelledby={`calendar-tab-${view}`}>
+      <div id="calendar-view-panel" role="tabpanel" aria-labelledby={`schedule-mode-${mode}`}>
       {error ? <p className="text-default-secondary-label px-4 py-10 text-center text-sm">{error}</p> : null}
       {!error && view === 'gantt' ? <ScheduleGanttView days={days} events={events} loading={loading} period={ganttPeriod} onPeriodChange={setGanttPeriod} /> : null}
       {!error && view !== 'gantt' ? (
