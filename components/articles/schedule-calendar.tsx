@@ -8,7 +8,7 @@ import { fetchMonthlyEvents } from '@/lib/home-summary';
 import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
 import type { VEventResponse } from '@/types/event';
 import { formatEventLocation } from '@/lib/event-location';
-import { calendarRange, dateKey, groupEventsByDay, monthDays, weekDays } from '@/lib/schedule-calendar';
+import { calendarRange, dateKey, groupEventsByDay, layoutWeekEvents, monthDays, weekDays } from '@/lib/schedule-calendar';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useScheduleSelection } from '@/components/articles/schedule-selection-context';
@@ -231,27 +231,30 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
             <div className="grid grid-cols-7 border-t border-l border-default-separator text-center text-[0.65rem] font-semibold tracking-[0.12em] text-default-tertiary-label uppercase">
               {['일', '월', '화', '수', '목', '금', '토'].map((day, index) => <span className={`border-r border-b border-default-separator py-2 ${dayToneClass(index)}`} key={day}>{day}</span>)}
             </div>
-            <div aria-busy={loading} className={`grid grid-cols-7 border-l border-default-separator ${loading ? 'opacity-50' : ''}`}>
-              {days.map((day) => {
-                const key = dateKey(day);
-                const dayEvents = eventsByDay.get(key) ?? [];
-                const currentMonth = day.getMonth() === month.getMonth();
-                const selected = selectedDay === key;
-                const today = key === dateKey(new Date());
-                return (
-                  <div key={key} className={`relative min-h-20 min-w-0 border-r border-b border-default-separator p-1.5 transition sm:min-h-28 sm:p-2 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}>
-                    <button type="button" aria-label={`${key}${today ? ' 오늘' : ''}${selected ? ' 선택됨' : ''} 일정 ${dayEvents.length}개`} aria-pressed={selected} aria-current={today ? 'date' : undefined} onClick={() => selectDay(day)} className="absolute inset-0 w-full focus-visible:outline-2 focus-visible:outline-default-primary" />
-                    {selected ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-2 border-default-primary" /> : null}
-                    <span className={`pointer-events-none relative text-sm ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-60'}`} ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>{day.getDate()}</span>
-                    {dayEvents.length > 0 ? <>
-                      <span aria-hidden="true" className="pointer-events-none relative bg-default-primary-soft text-default-label mt-2 inline-flex min-w-6 items-center justify-center px-1 py-0.5 text-xs font-semibold sm:hidden">{dayEvents.length}</span>
-                      <div className="relative mt-2 hidden min-w-0 space-y-1 sm:block">
-                        {dayEvents.slice(0, 2).map((event) => <EventPreview event={event} now={now} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} · ${scheduleStatusStyles[scheduleStatus(event, now)].label} 미리보기`} style={{ borderColor: scheduleStatusStyles[scheduleStatus(event, now)].color }} className={`bg-default-fill text-default-label block w-full truncate border-l-4 ${event.status === 'CANCELLED' ? 'line-through' : ''} px-1.5 py-1 text-left text-xs font-medium hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary`}>{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}
-                        {dayEvents.length > 2 ? <span className="pointer-events-none text-default-secondary-label block px-1 text-xs font-semibold">+{dayEvents.length - 2}개 더</span> : null}
-                      </div>
-                    </> : null}
+            <div aria-busy={loading} className={`border-l border-default-separator ${loading ? 'opacity-50' : ''}`}>
+              {Array.from({ length: 6 }, (_, weekIndex) => {
+                const week = days.slice(weekIndex * 7, weekIndex * 7 + 7);
+                const segments = layoutWeekEvents(week, eventsByDay);
+                return <div key={dateKey(week[0])} className="relative grid grid-cols-7">
+                  {week.map((day, dayIndex) => {
+                    const key = dateKey(day);
+                    const dayEvents = eventsByDay.get(key) ?? [];
+                    const currentMonth = day.getMonth() === month.getMonth();
+                    const selected = selectedDay === key;
+                    const today = key === dateKey(new Date());
+                    const hiddenCount = segments.filter((segment) => segment.lane >= 2 && segment.start <= dayIndex && segment.end > dayIndex).length;
+                    return <div key={key} className={`relative min-h-20 min-w-0 border-r border-b border-default-separator p-1.5 transition sm:min-h-28 sm:p-2 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}>
+                      <button type="button" aria-label={`${key}${today ? ' 오늘' : ''}${selected ? ' 선택됨' : ''} 일정 ${dayEvents.length}개`} aria-pressed={selected} aria-current={today ? 'date' : undefined} onClick={() => selectDay(day)} className="absolute inset-0 w-full focus-visible:outline-2 focus-visible:outline-default-primary" />
+                      {selected ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-2 border-default-primary" /> : null}
+                      <span className={`pointer-events-none relative text-sm ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-60'}`} ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>{day.getDate()}</span>
+                      {dayEvents.length ? <span aria-hidden="true" className="pointer-events-none relative mt-2 inline-flex min-w-6 items-center justify-center bg-default-primary-soft px-1 py-0.5 text-xs font-semibold text-default-label sm:hidden">{dayEvents.length}</span> : null}
+                      {hiddenCount ? <span className="pointer-events-none absolute left-2 top-[5.75rem] hidden text-xs font-semibold text-default-secondary-label sm:block">+{hiddenCount}개 더</span> : null}
+                    </div>;
+                  })}
+                  <div className="pointer-events-none absolute inset-x-0 top-9 hidden grid-cols-7 grid-rows-2 gap-y-1 sm:grid">
+                    {segments.filter((segment) => segment.lane < 2).map(({ event, start, end, lane }) => <EventPreview event={event} now={now} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} · ${scheduleStatusStyles[scheduleStatus(event, now)].label} 미리보기`} style={{ gridColumn: `${start + 1} / ${end + 1}`, gridRow: lane + 1, borderColor: scheduleStatusStyles[scheduleStatus(event, now)].color }} className={`pointer-events-auto mx-1 block min-w-0 truncate border-l-4 bg-default-fill px-1.5 py-1 text-left text-xs font-medium text-default-label hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary ${event.status === 'CANCELLED' ? 'line-through' : ''}`}>{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}
                   </div>
-                );
+                </div>;
               })}
             </div>
           </div> : view === 'week' ? <div className="grid grid-cols-7 border-b border-default-separator" aria-label="주간 날짜 선택">

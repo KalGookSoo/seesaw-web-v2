@@ -54,3 +54,23 @@ export function groupEventsByDay(days: Date[], events: readonly VEventResponse[]
   }
   return grouped;
 }
+
+export function layoutWeekEvents(days: Date[], eventsByDay: Map<string, VEventResponse[]>) {
+  const segments = new Map<string, { event: VEventResponse; start: number; end: number; lane: number }>();
+  days.forEach((day, index) => {
+    for (const event of eventsByDay.get(dateKey(day)) ?? []) {
+      const segment = segments.get(event.id);
+      if (segment) segment.end = index + 1;
+      else segments.set(event.id, { event, start: index, end: index + 1, lane: 0 });
+    }
+  });
+  const sorted = [...segments.values()].sort((a, b) => a.start - b.start || b.end - a.end || a.event.id.localeCompare(b.event.id));
+  const laneEnds: number[] = [];
+  for (const segment of sorted) {
+    let lane = laneEnds.findIndex((end) => end <= segment.start);
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = segment.end;
+    segment.lane = lane;
+  }
+  return sorted;
+}
