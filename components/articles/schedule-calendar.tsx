@@ -14,6 +14,7 @@ import { useToast } from '@/components/ui/toast';
 import { useScheduleSelection } from '@/components/articles/schedule-selection-context';
 import { ScheduleInsights } from '@/components/articles/schedule-insights';
 import { ScheduleGanttView } from '@/components/articles/schedule-gantt';
+import { EventPreview } from '@/components/articles/event-preview';
 
 type ScheduleCalendarProps = Readonly<{
   categoryId: string;
@@ -224,27 +225,18 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                 const selected = selectedDay === key;
                 const today = key === dateKey(new Date());
                 return (
-                  <button
-                    aria-label={`${key}${today ? ' 오늘' : ''}${selected ? ' 선택됨' : ''} 일정 ${dayEvents.length}개`}
-                    aria-pressed={selected}
-                    aria-current={today ? 'date' : undefined}
-                    className={`relative flex min-h-20 min-w-0 flex-col items-start border-r border-b border-default-separator p-1.5 text-left transition sm:min-h-28 sm:p-2 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}
-                    key={key}
-                    type="button"
-                    onClick={() => selectDay(day)}
-                  >
+                  <div key={key} className={`relative min-h-20 min-w-0 border-r border-b border-default-separator p-1.5 transition sm:min-h-28 sm:p-2 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}>
+                    <button type="button" aria-label={`${key}${today ? ' 오늘' : ''}${selected ? ' 선택됨' : ''} 일정 ${dayEvents.length}개`} aria-pressed={selected} aria-current={today ? 'date' : undefined} onClick={() => selectDay(day)} className="absolute inset-0 w-full focus-visible:outline-2 focus-visible:outline-default-primary" />
                     {selected ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-2 border-default-primary" /> : null}
-                    <span className={`text-sm ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-60'}`} ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>{day.getDate()}</span>
-                    {dayEvents.length > 0 ? (
-                      <>
-                        <span aria-hidden="true" className="bg-default-primary-soft text-default-label mt-2 inline-flex min-w-6 items-center justify-center px-1 py-0.5 text-xs font-semibold sm:hidden">{dayEvents.length}</span>
-                        <span aria-hidden="true" className="mt-2 hidden w-full min-w-0 space-y-1 sm:block">
-                          {dayEvents.slice(0, 2).map((event) => <span className="bg-default-fill text-default-label block truncate border-l-2 border-default-primary px-1.5 py-1 text-xs font-medium" key={event.id}>{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</span>)}
-                          {dayEvents.length > 2 ? <span className="text-default-secondary-label block px-1 text-xs font-semibold">+{dayEvents.length - 2}개 더</span> : null}
-                        </span>
-                      </>
-                    ) : null}
-                  </button>
+                    <span className={`pointer-events-none relative text-sm ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-60'}`} ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>{day.getDate()}</span>
+                    {dayEvents.length > 0 ? <>
+                      <span aria-hidden="true" className="pointer-events-none relative bg-default-primary-soft text-default-label mt-2 inline-flex min-w-6 items-center justify-center px-1 py-0.5 text-xs font-semibold sm:hidden">{dayEvents.length}</span>
+                      <div className="relative mt-2 hidden min-w-0 space-y-1 sm:block">
+                        {dayEvents.slice(0, 2).map((event) => <EventPreview event={event} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} 미리보기`} className="bg-default-fill text-default-label block w-full truncate border-l-2 border-default-primary px-1.5 py-1 text-left text-xs font-medium hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary">{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}
+                        {dayEvents.length > 2 ? <span className="pointer-events-none text-default-secondary-label block px-1 text-xs font-semibold">+{dayEvents.length - 2}개 더</span> : null}
+                      </div>
+                    </> : null}
+                  </div>
                 );
               })}
             </div>
@@ -253,12 +245,13 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
               const key = dateKey(day);
               const dayEvents = eventsByDay.get(key) ?? [];
               const count = dayEvents.length;
-              return <button key={key} type="button" aria-label={`${key} 일정 ${count}개${count ? `: ${dayEvents.map((event) => event.title ?? '제목 없는 일정').join(', ')}` : ''}`} aria-pressed={selectedDay === key} onClick={() => selectDay(day)} className={`min-h-20 min-w-0 border-r border-default-separator px-1 py-3 text-center transition last:border-r-0 ${selectedDay === key ? 'bg-default-primary-soft text-default-label' : 'text-default-secondary-label hover:bg-default-fill'}`}>
-                <span className="block text-xs">{['일', '월', '화', '수', '목', '금', '토'][day.getDay()]}</span>
-                <span className="mt-1 block text-lg font-semibold tabular-nums">{day.getDate()}</span>
-                <span className="mt-1 block text-xs">{loading ? '…' : `${count}개`}</span>
-                {dayEvents.length ? <span aria-hidden="true" className="mt-2 block space-y-1 text-left">{dayEvents.slice(0, 2).map((event) => <span key={event.id} className="block truncate border-l-2 border-default-primary bg-default-fill px-1 py-1 text-xs text-default-label">{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</span>)}{count > 2 ? <span className="block px-1 text-xs">+{count - 2}개 더</span> : null}</span> : null}
-              </button>;
+              return <div key={key} className={`relative min-h-20 min-w-0 border-r border-default-separator px-1 py-3 text-center transition last:border-r-0 ${selectedDay === key ? 'bg-default-primary-soft text-default-label' : 'text-default-secondary-label hover:bg-default-fill'}`}>
+                <button type="button" aria-label={`${key} 일정 ${count}개`} aria-pressed={selectedDay === key} onClick={() => selectDay(day)} className="absolute inset-0 w-full focus-visible:outline-2 focus-visible:outline-default-primary" />
+                <span className="pointer-events-none relative block text-xs">{['일', '월', '화', '수', '목', '금', '토'][day.getDay()]}</span>
+                <span className="pointer-events-none relative mt-1 block text-lg font-semibold tabular-nums">{day.getDate()}</span>
+                <span className="pointer-events-none relative mt-1 block text-xs">{loading ? '…' : `${count}개`}</span>
+                {dayEvents.length ? <div className="relative mt-2 space-y-1 text-left">{dayEvents.slice(0, 2).map((event) => <EventPreview event={event} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} 미리보기`} className="block w-full truncate border-l-2 border-default-primary bg-default-fill px-1 py-1 text-left text-xs text-default-label hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary">{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}{count > 2 ? <span className="pointer-events-none block px-1 text-xs">+{count - 2}개 더</span> : null}</div> : null}
+              </div>;
             })}
           </div> : null}
           <aside className="border-default-separator border-t">
