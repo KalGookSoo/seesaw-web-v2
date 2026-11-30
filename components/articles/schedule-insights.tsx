@@ -73,7 +73,7 @@ export function ScheduleInsights({ categoryId, visibleEvents, visibleStart, visi
           </ul>}
         </div>
         <div className="border-default-separator mt-5 border-t pt-4">
-          <h4 className="text-default-label text-sm font-semibold">모임 준비 · 앞으로 24시간</h4>
+          <h4 className="text-default-label text-sm font-semibold">예정된 일정 · 앞으로 24시간</h4>
           {current.upcoming.length === 0 ? <p className="text-default-secondary-label mt-2 text-sm">현재 카테고리에서 24시간 이내 시작하는 일정이 없습니다.</p> : <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {current.upcoming.map((event) => {
               const start = eventTime(event.dtStart, event.tzid)!;
