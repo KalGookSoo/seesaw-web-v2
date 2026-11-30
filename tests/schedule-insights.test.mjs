@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { currentAndUpcoming, eventTime, insightEvents, insightRange, seoulDateTime, weekSummary } from '../lib/schedule-insights.ts';
+import { currentAndUpcoming, eventTime, insightEvents, insightRange, overlappingEvents, seoulDateTime, weekSummary } from '../lib/schedule-insights.ts';
+
+test('유효한 일정의 실제 겹침만 쌍으로 표시하며 맞닿는 경계와 중복을 제외한다', () => {
+  const events = [
+    { id: 'a', dtStart: '2026-12-31T23:00:00', dtEnd: '2027-01-01T01:00:00' },
+    { id: 'b', dtStart: '2027-01-01T00:00:00', dtEnd: '2027-01-01T02:00:00' },
+    { id: 'c', dtStart: '2027-01-01T01:00:00', dtEnd: '2027-01-01T02:00:00' },
+    { id: 'missing', dtStart: '2027-01-01T00:30:00' },
+    { id: 'cancelled', dtStart: '2027-01-01T00:30:00', dtEnd: '2027-01-01T01:30:00', status: 'CANCELLED' },
+    { id: 'repeat', dtStart: '2027-01-01T00:30:00', dtEnd: '2027-01-01T01:30:00', rrule: { freq: 'WEEKLY' } }
+  ];
+  assert.deepEqual(overlappingEvents([...events, events[0]]).map(({ first, second }) => [first.id, second.id]), [['a', 'b'], ['b', 'c']]);
+  assert.equal(overlappingEvents(events, eventTime('2027-01-01T02:00:00'), eventTime('2027-01-02T00:00:00')).length, 0);
+});
 
 test('진행 중과 24시간 이내 일정을 시작·종료 경계에 따라 구분한다', () => {
   const now = new Date('2026-12-01T03:00:00Z');

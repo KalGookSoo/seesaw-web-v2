@@ -58,6 +58,27 @@ export function currentAndUpcoming(events: readonly VEventResponse[], now: Date)
   };
 }
 
+export function overlappingEvents(events: readonly VEventResponse[], rangeStart = -Infinity, rangeEnd = Infinity): Array<{ first: VEventResponse; second: VEventResponse }> {
+  const eligible = insightEvents(events).filter((event) => {
+    const start = eventTime(event.dtStart, event.tzid)!;
+    const end = eventTime(event.dtEnd, event.tzid);
+    return end !== null && end > start;
+  });
+  const overlaps: Array<{ first: VEventResponse; second: VEventResponse }> = [];
+  for (let i = 0; i < eligible.length; i++) {
+    const first = eligible[i];
+    const firstEnd = eventTime(first.dtEnd, first.tzid)!;
+    for (let j = i + 1; j < eligible.length; j++) {
+      const second = eligible[j];
+      const secondStart = eventTime(second.dtStart, second.tzid)!;
+      if (secondStart >= firstEnd) break;
+      const secondEnd = eventTime(second.dtEnd, second.tzid)!;
+      if (Math.max(secondStart, rangeStart) < Math.min(firstEnd, secondEnd, rangeEnd)) overlaps.push({ first, second });
+    }
+  }
+  return overlaps;
+}
+
 export function eventOverlaps(event: VEventResponse, start: number, end: number): boolean {
   const eventStart = eventTime(event.dtStart, event.tzid);
   if (eventStart === null) return false;

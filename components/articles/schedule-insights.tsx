@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 import type { VEventResponse } from '@/types/event';
 import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
-import { currentAndUpcoming, eventTime, insightRange, seoulDateTime, weekSummary } from '@/lib/schedule-insights';
+import { currentAndUpcoming, eventTime, insightRange, overlappingEvents, seoulDateTime, weekSummary } from '@/lib/schedule-insights';
 import { formatEventLocation } from '@/lib/event-location';
 
 function label(epoch: number, options: Intl.DateTimeFormatOptions): string {
@@ -38,6 +38,7 @@ export function ScheduleInsights({ categoryId }: Readonly<{ categoryId: string }
 
   const summary = useMemo(() => weekSummary(events, now), [events, now]);
   const current = useMemo(() => currentAndUpcoming(events, now), [events, now]);
+  const overlaps = useMemo(() => overlappingEvents(events, range.start, range.end), [events, range.start, range.end]);
   return (
     <section aria-label="이번 주 일정 브리핑" className="border-default-separator border-b px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -72,6 +73,16 @@ export function ScheduleInsights({ categoryId }: Readonly<{ categoryId: string }
               </article>;
             })}
           </div>}
+        </div>
+        <div className="border-default-separator mt-5 border-t pt-4">
+          <h4 className="text-default-label text-sm font-semibold">시간이 겹치는 일정</h4>
+          <p className="text-default-secondary-label mt-1 text-xs">현재 카테고리 · 조회 범위 {label(range.start, { year: 'numeric', month: 'numeric', day: 'numeric' })} – {label(range.end - 1, { year: 'numeric', month: 'numeric', day: 'numeric' })} · 한국 시간</p>
+          {overlaps.length === 0 ? <p className="text-default-secondary-label mt-2 text-sm">조회 범위에 확인된 겹침이 없습니다.</p> : <ul className="mt-3 space-y-2">
+            {overlaps.map(({ first, second }) => <li key={`${first.id}:${second.id}`} className="border-default-separator border p-3 text-sm">
+              {[first, second].map((event) => <div key={event.id} className="text-default-label break-words py-1"><span className="text-default-secondary-label">{label(eventTime(event.dtStart, event.tzid)!, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> · {event.articleId ? <Link className="underline" href={`/articles/${encodeURIComponent(event.articleId)}`}>{event.title ?? '제목 없는 일정'}</Link> : event.title ?? '제목 없는 일정'}</div>)}
+            </li>)}
+          </ul>}
+          <p className="text-default-tertiary-label mt-2 text-xs">종료 시간이 없거나 잘못된 일정은 비교하지 않습니다.</p>
         </div>
         <p className="text-default-tertiary-label mt-3 text-xs">취소·반복 일정과 한국 이외 시간대 일정은 제외됩니다.</p>
       </>}
