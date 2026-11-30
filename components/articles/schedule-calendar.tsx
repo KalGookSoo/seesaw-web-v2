@@ -12,6 +12,7 @@ import { calendarRange, dateKey, groupEventsByDay, monthDays, weekDays } from '@
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useScheduleSelection } from '@/components/articles/schedule-selection-context';
+import { ScheduleInsights } from '@/components/articles/schedule-insights';
 
 type ScheduleCalendarProps = Readonly<{
   categoryId: string;
@@ -190,6 +191,8 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
           <button key={value} type="button" aria-pressed={view === value} onClick={() => changeView(value)} className={`min-h-11 border border-default-separator px-4 text-sm font-semibold transition ${view === value ? 'bg-default-label text-default-surface' : 'text-default-secondary-label hover:bg-default-fill'}`}>{label}</button>
         ))}
       </div>
+
+      <ScheduleInsights categoryId={categoryId} />
 
       {error ? <p className="text-default-secondary-label px-4 py-10 text-center text-sm">{error}</p> : null}
       {!error ? (

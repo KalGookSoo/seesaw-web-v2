@@ -1,0 +1,54 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+
+import type { VEventResponse } from '@/types/event';
+import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
+import { insightRange, seoulDateTime, weekSummary } from '@/lib/schedule-insights';
+
+function label(epoch: number, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', ...options }).format(new Date(epoch));
+}
+
+export function ScheduleInsights({ categoryId }: Readonly<{ categoryId: string }>) {
+  const [now, setNow] = useState(() => new Date());
+  const [events, setEvents] = useState<readonly VEventResponse[]>([]);
+  const [state, setState] = useState<'loading' | 'success' | 'error'>('loading');
+  const range = insightRange(now);
+
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    const timer = window.setInterval(update, 60_000);
+    document.addEventListener('visibilitychange', update);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ categoryId, start: seoulDateTime(range.start), end: seoulDateTime(range.end) });
+    setState('loading');
+    fetch(`${APPLICATION_API_BASE_URL}/events?${params}`, { signal: controller.signal, headers: { Accept: 'application/json' } })
+      .then((response) => { if (!response.ok) throw new Error('일정을 불러오지 못했습니다.'); return response.json() as Promise<VEventResponse[]>; })
+      .then((data) => { if (!controller.signal.aborted) { setEvents(data); setState('success'); } })
+      .catch(() => { if (!controller.signal.aborted) setState('error'); });
+    return () => controller.abort();
+  }, [categoryId, range.start, range.end]);
+
+  const summary = useMemo(() => weekSummary(events, now), [events, now]);
+  return (
+    <section aria-label="이번 주 일정 브리핑" className="border-default-separator border-b px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-default-label text-base font-semibold">이번 주 브리핑</h3>
+        <span className="text-default-secondary-label text-xs">{label(summary.start, { month: 'long', day: 'numeric' })} – {label(summary.end - 1, { month: 'long', day: 'numeric' })} · 한국 시간 · 현재 카테고리</span>
+      </div>
+      {state === 'loading' ? <p role="status" className="text-default-secondary-label mt-4 text-sm">일정을 불러오는 중입니다.</p> : state === 'error' ? <p role="alert" className="text-default-red mt-4 text-sm">이번 주 일정을 불러오지 못했습니다.</p> : <>
+        <p className="text-default-label mt-3 text-sm">이번 주 일정 <strong>{summary.week.length}개</strong> · {summary.week.length === 0 ? '이번 주에 일정이 없습니다.' : summary.next ? <>다음 또는 진행 중: {summary.next.articleId ? <Link className="underline" href={`/articles/${encodeURIComponent(summary.next.articleId)}`}>{summary.next.title ?? '제목 없는 일정'}</Link> : summary.next.title ?? '제목 없는 일정'}</> : '이번 주에 남은 일정이 없습니다.'}</p>
+        <ul className="mt-4 grid grid-cols-7 gap-1" aria-label="요일별 일정 수">
+          {summary.days.map((day) => <li key={day.start} className="bg-default-fill px-1 py-2 text-center text-xs"><span className="block text-default-secondary-label">{label(day.start, { weekday: 'short' })}</span><strong className="mt-1 block">{day.count}개</strong></li>)}
+        </ul>
+        <p className="text-default-tertiary-label mt-3 text-xs">취소·반복 일정과 한국 이외 시간대 일정은 제외됩니다.</p>
+      </>}
+    </section>
+  );
+}
