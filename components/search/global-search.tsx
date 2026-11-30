@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, Search, X } from 'lucide-react';
+import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react';
+import { useIsBreakpoint } from '@/hooks/use-is-breakpoint';
 import { useSiteContext } from '@/app/site-context-provider';
 
 type SearchCategory = {
@@ -39,6 +41,24 @@ function buildSearchUrl(siteId: string, keyword: string, limit = 5): string {
 
 export function GlobalSearch() {
   const { SITE_CONTEXT } = useSiteContext();
+  const isMobile = useIsBreakpoint('max', 640);
+  const { refs, floatingStyles } = useFloating({
+    placement: 'bottom-end',
+    strategy: 'fixed',
+    whileElementsMounted: autoUpdate,
+    middleware: [
+      offset(8),
+      flip({ padding: 8 }),
+      shift({ padding: 8 }),
+      size({
+        padding: 8,
+        apply({ availableWidth, availableHeight, elements }) {
+          elements.floating.style.setProperty('--search-available-width', `${Math.max(0, availableWidth)}px`);
+          elements.floating.style.setProperty('--search-available-height', `${Math.max(0, availableHeight)}px`);
+        }
+      })
+    ]
+  });
   const [open, setOpen] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [result, setResult] = useState<SearchResponse | null>(null);
@@ -177,10 +197,10 @@ export function GlobalSearch() {
 
   return (
     <div ref={rootRef} className="relative shrink-0">
-      <button className="border-default-separator bg-default-surface text-default-secondary-label hover:bg-default-fill hover:text-default-label inline-flex size-10 items-center justify-center rounded-full border transition sm:hidden" type="button" aria-label={open ? '통합 검색 닫기' : '통합 검색 열기'} aria-expanded={open} onClick={() => { if (open) close(); else { setOpen(true); requestAnimationFrame(() => inputRef.current?.focus()); } }}>
+      <button ref={refs.setReference} className="border-default-separator bg-default-surface text-default-secondary-label hover:bg-default-fill hover:text-default-label inline-flex size-10 items-center justify-center rounded-full border transition sm:hidden" type="button" aria-label={open ? '통합 검색 닫기' : '통합 검색 열기'} aria-expanded={open} onClick={() => { if (open) close(); else { setOpen(true); requestAnimationFrame(() => inputRef.current?.focus()); } }}>
         {open ? <X size={18} aria-hidden /> : <Search size={18} aria-hidden />}
       </button>
-      <div className={`${open ? 'block' : 'hidden'} absolute right-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] sm:static sm:mt-0 sm:block sm:w-[min(26rem,32vw)]`}>
+      <div ref={refs.setFloating} style={isMobile ? floatingStyles : undefined} className={`${open ? 'block' : 'hidden'} z-50 w-[min(24rem,calc(100vw-1rem))] max-w-[var(--search-available-width,100vw)] max-h-[var(--search-available-height,100dvh)] overflow-y-auto sm:static sm:block sm:w-[min(26rem,32vw)] sm:max-h-none sm:max-w-none sm:overflow-visible`}>
       <form onSubmit={submit} className="border-default-separator bg-default-surface flex items-center gap-2 border p-2 shadow-xl sm:border-0 sm:p-0 sm:shadow-none">
         <button className="text-default-tertiary-label hover:text-default-label inline-flex size-8 shrink-0 items-center justify-center transition" type="submit" aria-label="검색">
           <Search size={16} aria-hidden />
