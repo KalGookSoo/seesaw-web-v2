@@ -13,6 +13,7 @@ import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useScheduleSelection } from '@/components/articles/schedule-selection-context';
 import { ScheduleInsights } from '@/components/articles/schedule-insights';
+import { ScheduleGanttView } from '@/components/articles/schedule-gantt';
 
 type ScheduleCalendarProps = Readonly<{
   categoryId: string;
@@ -82,7 +83,8 @@ function EventRow({ event }: Readonly<{ event: VEventResponse }>) {
 export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const { showToast } = useToast();
   const [month, setMonth] = useState(() => new Date());
-  const [view, setView] = useState<'month' | 'week' | 'day'>('month');
+  const [view, setView] = useState<'month' | 'week' | 'day' | 'gantt'>('month')
+  const [ganttPeriod, setGanttPeriod] = useState<'day' | 'week'>('week');
   const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
   const selection = useScheduleSelection();
   const setSharedSelectedDay = selection?.setSelectedDay;
@@ -96,7 +98,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const monthGrid = useMemo(() => monthDays(month), [month]);
   const weekStart = dateKey(weekDays(selectedDate)[0]);
   const weekGrid = useMemo(() => weekDays(new Date(`${weekStart}T00:00:00`)), [weekStart]);
-  const days = useMemo(() => view === 'month' ? monthGrid : view === 'week' ? weekGrid : [selectedDate], [monthGrid, weekGrid, selectedDate, view]);
+  const days = useMemo(() => view === 'month' ? monthGrid : view === 'week' || (view === 'gantt' && ganttPeriod === 'week') ? weekGrid : [selectedDate], [monthGrid, weekGrid, selectedDate, view, ganttPeriod]);
   const eventsByDay = useMemo(() => groupEventsByDay(days, events), [days, events]);
   const selectedEvents = [...(eventsByDay.get(selectedDay) ?? [])].sort((a, b) => (a.dtStart ?? '').localeCompare(b.dtStart ?? ''));
   const subscriptionUrl = `${APPLICATION_API_BASE_URL}/calendars/categories/${encodeURIComponent(categoryId)}/events.ics`;
@@ -145,13 +147,13 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
       selectDay(nextMonth);
     } else {
       const next = new Date(selectedDate);
-      next.setDate(next.getDate() + amount * (view === 'week' ? 7 : 1));
+      next.setDate(next.getDate() + amount * (view === 'week' || (view === 'gantt' && ganttPeriod === 'week') ? 7 : 1));
       setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
       selectDay(next);
     }
   }
 
-  function changeView(nextView: 'month' | 'week' | 'day') {
+  function changeView(nextView: 'month' | 'week' | 'day' | 'gantt') {
     setMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
     setView(nextView);
   }
@@ -174,7 +176,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
           <CalendarDays className="text-default-secondary-label size-5" />
           <div>
             <p className="text-default-tertiary-label text-[0.65rem] font-semibold tracking-[0.18em] uppercase">Schedule / Calendar</p>
-            <h2 className="text-default-label mt-1 text-lg font-semibold">{view === 'month' ? formatMonth(month) : view === 'week' ? `${days[0].getFullYear()}년 ${formatSelectedDate(days[0])} – ${days[6].getFullYear()}년 ${formatSelectedDate(days[6])}` : `${selectedDate.getFullYear()}년 ${formatSelectedDate(selectedDate)}`}</h2>
+            <h2 className="text-default-label mt-1 text-lg font-semibold">{view === 'month' ? formatMonth(month) : (view === 'week' || (view === 'gantt' && ganttPeriod === 'week')) ? `${days[0].getFullYear()}년 ${formatSelectedDate(days[0])} – ${days[6].getFullYear()}년 ${formatSelectedDate(days[6])}` : `${selectedDate.getFullYear()}년 ${formatSelectedDate(selectedDate)}`}</h2>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -183,14 +185,14 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
             구독 URL
           </button>
           <div className="border-default-separator flex items-center border-l pl-2">
-            <button aria-label={`이전 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="editorial-action" type="button" onClick={() => movePeriod(-1)}><ChevronLeft className="size-4" /></button>
-            <button aria-label={`다음 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="editorial-action" type="button" onClick={() => movePeriod(1)}><ChevronRight className="size-4" /></button>
+            <button aria-label={`이전 ${view === 'month' ? '달' : view === 'week' || (view === 'gantt' && ganttPeriod === 'week') ? '주' : '날'}`} className="editorial-action" type="button" onClick={() => movePeriod(-1)}><ChevronLeft className="size-4" /></button>
+            <button aria-label={`다음 ${view === 'month' ? '달' : view === 'week' || (view === 'gantt' && ganttPeriod === 'week') ? '주' : '날'}`} className="editorial-action" type="button" onClick={() => movePeriod(1)}><ChevronRight className="size-4" /></button>
           </div>
         </div>
       </header>
 
       <div role="tablist" aria-label="캘린더 보기" className="border-default-separator flex border-b px-3 sm:px-5">
-        {([['month', '월별'], ['week', '주간'], ['day', '일별']] as const).map(([value, label], index, tabs) => (
+        {([['month', '월별'], ['week', '주간'], ['day', '일별'], ['gantt', '간트']] as const).map(([value, label], index, tabs) => (
           <button key={value} id={`calendar-tab-${value}`} type="button" role="tab" aria-selected={view === value} aria-controls="calendar-view-panel" tabIndex={view === value ? 0 : -1} onClick={() => changeView(value)} onKeyDown={(event) => {
             const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
             if (next < 0) return;
@@ -205,7 +207,8 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
 
       <div id="calendar-view-panel" role="tabpanel" aria-labelledby={`calendar-tab-${view}`}>
       {error ? <p className="text-default-secondary-label px-4 py-10 text-center text-sm">{error}</p> : null}
-      {!error ? (
+      {!error && view === 'gantt' ? <ScheduleGanttView days={days} events={events} loading={loading} period={ganttPeriod} onPeriodChange={setGanttPeriod} /> : null}
+      {!error && view !== 'gantt' ? (
         <div>
           {view === 'month' ? <div className="min-w-0 p-3 sm:p-5">
             <div className="grid grid-cols-7 border-t border-l border-default-separator text-center text-[0.65rem] font-semibold tracking-[0.12em] text-default-tertiary-label uppercase">
