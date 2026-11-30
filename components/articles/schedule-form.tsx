@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Loader2, Trash2, X } from 'lucide-react';
 
@@ -14,6 +14,7 @@ import { ArticleEditor } from '@/components/articles/article-editor';
 import { Confirm } from '@/components/ui/confirm';
 import { DropdownSelect } from '@/components/ui/dropdown-select';
 import { AddressSearchModal } from '@/components/articles/address-search-modal';
+import { selectedDateTime } from '@/lib/schedule-calendar';
 
 type InlineFile = Readonly<{
   file: File;
@@ -38,6 +39,7 @@ type ScheduleFormProps = Readonly<{
   eventId?: string;
   initialEvent?: VEventResponse;
   initialAttachments?: readonly AttachmentResponse[];
+  selectedDate?: string | null;
 }>;
 
 export function ScheduleForm({
@@ -48,12 +50,18 @@ export function ScheduleForm({
   successHref,
   eventId,
   initialEvent,
-  initialAttachments = []
+  initialAttachments = [],
+  selectedDate
 }: ScheduleFormProps) {
   const { showToast } = useToast();
   const [title, setTitle] = useState(initialEvent?.title ?? '');
   const [dtStart, setDtStart] = useState(toDateTimeLocal(initialEvent?.dtStart));
   const [dtEnd, setDtEnd] = useState(toDateTimeLocal(initialEvent?.dtEnd));
+  useEffect(() => {
+    if (mode === 'create' && selectedDate) {
+      setDtStart(selectedDateTime(selectedDate, new Date()));
+    }
+  }, [mode, selectedDate]);
   const [location, setLocation] = useState(initialEvent?.location ?? '');
   const [addressSearchOpen, setAddressSearchOpen] = useState(false);
   const [locationDetail, setLocationDetail] = useState(initialEvent?.locationDetail ?? '');

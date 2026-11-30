@@ -29,6 +29,7 @@ import { LoadingImage } from '@/components/ui/loading-image';
 import { ScheduleCalendar } from '@/components/articles/schedule-calendar';
 import { ContentContainer } from '@/components/layout/content-container';
 import { ArticleListActions } from '@/components/articles/article-list-actions';
+import { ScheduleSelectionProvider } from '@/components/articles/schedule-selection-context';
 import editorial from '@/app/style-guide/editorial/editorial.module.css';
 
 type ArticlePageContentProps = Readonly<{
@@ -523,6 +524,7 @@ export function ArticlePageContent({
 }: ArticlePageContentProps) {
   return (
     <main className={`${editorial.theme} min-h-full`}>
+      <ScheduleSelectionProvider key={search.categoryId}>
       <ContentContainer className="py-10">
         <Link href="/" className={`${editorial.label} inline-flex items-center gap-2 text-[var(--editorial-ink-muted)] transition hover:text-[var(--editorial-ink)]`}>
           <ChevronLeft size={16} aria-hidden />
@@ -541,7 +543,7 @@ export function ArticlePageContent({
         </header>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-b py-4" style={{ borderColor: 'var(--editorial-line-soft)' }}>
-          <ArticleListActions categoryId={search.categoryId} categoryType={search.categoryType ?? category.type ?? 'BOARD'} className={controlClassName} />
+          <ArticleListActions categoryId={search.categoryId} categoryType={search.categoryType ?? category.type ?? 'BOARD'} className={controlClassName} useSelectedDay={scheduleView === 'CALENDAR'} />
           <ViewSwitcher search={search} scheduleView={scheduleView} viewType={viewType} />
         </div>
 
@@ -559,6 +561,7 @@ export function ArticlePageContent({
           {viewType === 'TABLE' ? <Pagination page={page} search={search} /> : null}
         </div>
       </ContentContainer>
+      </ScheduleSelectionProvider>
     </main>
   );
 }

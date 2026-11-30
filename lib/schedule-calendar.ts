@@ -4,6 +4,13 @@ export function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+export function selectedDateTime(day: string, now: Date): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
+  const parsed = new Date(`${day}T00:00:00`);
+  if (!Number.isFinite(parsed.getTime()) || dateKey(parsed) !== day) return '';
+  return `${day}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
 export function monthDays(month: Date): Date[] {
   const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
   firstDay.setDate(firstDay.getDate() - firstDay.getDay());

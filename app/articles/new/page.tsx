@@ -67,6 +67,7 @@ export default function NewArticlePage() {
             categoryName={category.name ?? ''}
             cancelHref={listHref}
             mode="create"
+            selectedDate={searchParams.get('date')}
             successHref={listHref}
           />
         ) : (

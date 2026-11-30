@@ -11,6 +11,7 @@ import { formatEventLocation } from '@/lib/event-location';
 import { calendarRange, dateKey, groupEventsByDay, monthDays } from '@/lib/schedule-calendar';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
+import { useScheduleSelection } from '@/components/articles/schedule-selection-context';
 
 type ScheduleCalendarProps = Readonly<{
   categoryId: string;
@@ -78,6 +79,8 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const { showToast } = useToast();
   const [month, setMonth] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
+  const selection = useScheduleSelection();
+  const setSharedSelectedDay = selection?.setSelectedDay;
   const [events, setEvents] = useState<readonly VEventResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +92,10 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const selectedDate = new Date(`${selectedDay}T00:00:00`);
   const selectedEvents = eventsByDay.get(selectedDay) ?? [];
   const subscriptionUrl = `${APPLICATION_API_BASE_URL}/calendars/categories/${encodeURIComponent(categoryId)}/events.ics`;
+
+  useEffect(() => {
+    setSharedSelectedDay?.(selectedDay);
+  }, [selectedDay, setSharedSelectedDay]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -120,7 +127,9 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   function moveMonth(amount: number) {
     const nextMonth = new Date(month.getFullYear(), month.getMonth() + amount, 1);
     setMonth(nextMonth);
-    setSelectedDay(dateKey(nextMonth));
+    const nextDay = dateKey(nextMonth);
+    setSelectedDay(nextDay);
+    setSharedSelectedDay?.(nextDay);
   }
 
   async function copySubscriptionUrl() {
@@ -178,7 +187,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                     className={`relative flex min-h-20 min-w-0 flex-col items-start border-r border-b border-default-separator p-1.5 text-left transition sm:min-h-28 sm:p-2 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}
                     key={key}
                     type="button"
-                    onClick={() => setSelectedDay(key)}
+                    onClick={() => { setSelectedDay(key); setSharedSelectedDay?.(key); }}
                   >
                     {selected ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-2 border-default-primary" /> : null}
                     <span className={`text-sm ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-60'}`} ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>{day.getDate()}</span>
