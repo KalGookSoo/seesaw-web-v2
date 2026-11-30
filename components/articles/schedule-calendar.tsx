@@ -168,16 +168,19 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                 const dayEvents = eventsByDay.get(key) ?? [];
                 const currentMonth = day.getMonth() === month.getMonth();
                 const selected = selectedDay === key;
+                const today = key === dateKey(new Date());
                 return (
                   <button
-                    aria-label={`${key} 일정 ${dayEvents.length}개`}
+                    aria-label={`${key}${today ? ' 오늘' : ''}${selected ? ' 선택됨' : ''} 일정 ${dayEvents.length}개`}
                     aria-pressed={selected}
-                    className={`min-h-20 border-r border-b border-default-separator p-2 text-left transition sm:min-h-28 ${currentMonth ? 'bg-default-surface' : 'bg-default-fill/45'} ${selected ? 'bg-default-fill ring-2 ring-inset ring-default-primary' : 'hover:bg-default-fill'}`}
+                    aria-current={today ? 'date' : undefined}
+                    className={`relative min-h-20 border-r border-b border-default-separator p-2 text-left transition sm:min-h-28 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}
                     key={key}
                     type="button"
                     onClick={() => setSelectedDay(key)}
                   >
-                    <span className={`text-xs font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-45'}`}>{day.getDate()}</span>
+                    {selected ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-2 border-default-primary" /> : null}
+                    <span className={`text-xs ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-45'}`} ${today ? 'underline underline-offset-4' : ''}`}>{day.getDate()}</span>
                     <span className="mt-2 flex flex-wrap gap-1">
                       {dayEvents.slice(0, 3).map((event) => <span className="bg-default-label size-1.5" key={event.id} />)}
                       {dayEvents.length > 3 ? <span className="text-default-tertiary-label text-[0.6rem]">+{dayEvents.length - 3}</span> : null}
