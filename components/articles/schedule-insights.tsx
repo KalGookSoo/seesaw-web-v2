@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { VEventResponse } from '@/types/event';
 import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
 import { currentAndUpcoming, eventTime, insightRange, seoulDateTime, weekSummary } from '@/lib/schedule-insights';
+import { formatEventLocation } from '@/lib/event-location';
 
 function label(epoch: number, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', ...options }).format(new Date(epoch));
@@ -54,6 +55,23 @@ export function ScheduleInsights({ categoryId }: Readonly<{ categoryId: string }
             {current.ongoing.map((event) => <li key={event.id} className="text-default-label text-sm"><strong>진행 중</strong> · {event.title ?? '제목 없는 일정'} · {Math.ceil((eventTime(event.dtEnd, event.tzid)! - now.getTime()) / 60_000)}분 후 종료{event.articleId ? <> · <Link className="underline" href={`/articles/${encodeURIComponent(event.articleId)}`}>상세 보기</Link></> : null}</li>)}
             {current.upcoming.map((event) => <li key={event.id} className="text-default-label text-sm"><strong>곧 시작</strong> · {event.title ?? '제목 없는 일정'} · {Math.ceil((eventTime(event.dtStart, event.tzid)! - now.getTime()) / 60_000)}분 후 시작{event.articleId ? <> · <Link className="underline" href={`/articles/${encodeURIComponent(event.articleId)}`}>상세 보기</Link></> : null}</li>)}
           </ul>}
+        </div>
+        <div className="border-default-separator mt-5 border-t pt-4">
+          <h4 className="text-default-label text-sm font-semibold">모임 준비 · 앞으로 24시간</h4>
+          {current.upcoming.length === 0 ? <p className="text-default-secondary-label mt-2 text-sm">현재 카테고리에서 24시간 이내 시작하는 일정이 없습니다.</p> : <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {current.upcoming.map((event) => {
+              const start = eventTime(event.dtStart, event.tzid)!;
+              const end = eventTime(event.dtEnd, event.tzid);
+              const location = formatEventLocation(event.location, event.locationDetail);
+              return <article key={event.id} className="border-default-separator bg-default-surface min-w-0 border p-4">
+                <h5 className="text-default-label break-words text-sm font-semibold">{event.title ?? '제목 없는 일정'}</h5>
+                <p className="text-default-secondary-label mt-2 text-sm">{label(start, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{end !== null && end > start ? ` – ${label(end, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ' · 종료 시간 미정'}</p>
+                <p className="text-default-secondary-label mt-1 break-words text-sm">장소: {location || '미정'}</p>
+                <p className="text-default-secondary-label mt-1 text-xs">상태: {event.statusDescription || (event.status === 'TENTATIVE' ? '예정' : event.status === 'CONFIRMED' ? '확정' : '미정')}</p>
+                {event.articleId ? <Link href={`/articles/${encodeURIComponent(event.articleId)}`} className="text-default-primary mt-3 inline-block text-sm font-semibold underline">일정 자세히 보기</Link> : null}
+              </article>;
+            })}
+          </div>}
         </div>
         <p className="text-default-tertiary-label mt-3 text-xs">취소·반복 일정과 한국 이외 시간대 일정은 제외됩니다.</p>
       </>}
