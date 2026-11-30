@@ -15,6 +15,7 @@ import { useScheduleSelection } from '@/components/articles/schedule-selection-c
 import { ScheduleInsights } from '@/components/articles/schedule-insights';
 import { ScheduleGanttView } from '@/components/articles/schedule-gantt';
 import { EventPreview } from '@/components/articles/event-preview';
+import { ScheduleStatusLegendItem } from '@/components/articles/schedule-status-legend-item';
 import { scheduleStatus, scheduleStatusStyles } from '@/lib/schedule-status';
 
 type ScheduleCalendarProps = Readonly<{
@@ -216,7 +217,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
       </div> : null}
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-default-separator px-4 py-2 text-xs text-default-secondary-label" aria-label="일정 시간 상태 범례">
-        {(['ended', 'ongoing', 'soon', 'upcoming'] as const).map((status) => <span key={status} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5" style={{ backgroundColor: scheduleStatusStyles[status].color }} />{scheduleStatusStyles[status].label}</span>)}
+        {(['ended', 'ongoing', 'soon', 'upcoming'] as const).map((status) => <ScheduleStatusLegendItem key={status} status={status} />)}
         <span>취소 · 시간 미정은 미리보기에서 확인</span>
       </div>
       <ScheduleInsights categoryId={categoryId} visibleEvents={events} visibleStart={`${dateKey(days[0])}T00:00:00`} visibleEnd={`${dateKey(calendarRange(days).end)}T00:00:00`} visibleLoading={loading} visibleError={error} filtered={Boolean(query?.trim())} />
