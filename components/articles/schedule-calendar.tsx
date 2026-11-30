@@ -15,6 +15,7 @@ import { useScheduleSelection } from '@/components/articles/schedule-selection-c
 import { ScheduleInsights } from '@/components/articles/schedule-insights';
 import { ScheduleGanttView } from '@/components/articles/schedule-gantt';
 import { EventPreview } from '@/components/articles/event-preview';
+import { scheduleStatus, scheduleStatusStyles } from '@/lib/schedule-status';
 
 type ScheduleCalendarProps = Readonly<{
   categoryId: string;
@@ -96,6 +97,14 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const [error, setError] = useState<string | null>(null);
   const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    const refresh = () => setNow(Date.now());
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
 
   const selectedDate = useMemo(() => new Date(`${selectedDay}T00:00:00`), [selectedDay]);
   const monthGrid = useMemo(() => monthDays(month), [month]);
@@ -206,11 +215,15 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
         ))}
       </div> : null}
 
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-default-separator px-4 py-2 text-xs text-default-secondary-label" aria-label="일정 시간 상태 범례">
+        {(['ended', 'ongoing', 'soon', 'upcoming'] as const).map((status) => <span key={status} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5" style={{ backgroundColor: scheduleStatusStyles[status].color }} />{scheduleStatusStyles[status].label}</span>)}
+        <span>취소 · 시간 미정은 미리보기에서 확인</span>
+      </div>
       <ScheduleInsights categoryId={categoryId} visibleEvents={events} visibleStart={`${dateKey(days[0])}T00:00:00`} visibleEnd={`${dateKey(calendarRange(days).end)}T00:00:00`} visibleLoading={loading} visibleError={error} filtered={Boolean(query?.trim())} />
 
       <div id="calendar-view-panel" role="tabpanel" aria-labelledby={`schedule-mode-${mode}`}>
       {error ? <p className="text-default-secondary-label px-4 py-10 text-center text-sm">{error}</p> : null}
-      {!error && view === 'gantt' ? <ScheduleGanttView days={days} events={events} loading={loading} period={ganttPeriod} onPeriodChange={setGanttPeriod} /> : null}
+      {!error && view === 'gantt' ? <ScheduleGanttView days={days} events={events} now={now} loading={loading} period={ganttPeriod} onPeriodChange={setGanttPeriod} /> : null}
       {!error && view !== 'gantt' ? (
         <div>
           {view === 'month' ? <div className="min-w-0 p-3 sm:p-5">
@@ -232,7 +245,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                     {dayEvents.length > 0 ? <>
                       <span aria-hidden="true" className="pointer-events-none relative bg-default-primary-soft text-default-label mt-2 inline-flex min-w-6 items-center justify-center px-1 py-0.5 text-xs font-semibold sm:hidden">{dayEvents.length}</span>
                       <div className="relative mt-2 hidden min-w-0 space-y-1 sm:block">
-                        {dayEvents.slice(0, 2).map((event) => <EventPreview event={event} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} 미리보기`} className="bg-default-fill text-default-label block w-full truncate border-l-2 border-default-primary px-1.5 py-1 text-left text-xs font-medium hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary">{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}
+                        {dayEvents.slice(0, 2).map((event) => <EventPreview event={event} now={now} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} · ${scheduleStatusStyles[scheduleStatus(event, now)].label} 미리보기`} style={{ borderColor: scheduleStatusStyles[scheduleStatus(event, now)].color }} className={`bg-default-fill text-default-label block w-full truncate border-l-2 ${event.status === 'CANCELLED' ? 'line-through' : ''} px-1.5 py-1 text-left text-xs font-medium hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary`}>{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}
                         {dayEvents.length > 2 ? <span className="pointer-events-none text-default-secondary-label block px-1 text-xs font-semibold">+{dayEvents.length - 2}개 더</span> : null}
                       </div>
                     </> : null}
@@ -250,7 +263,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                 <span className="pointer-events-none relative block text-xs">{['일', '월', '화', '수', '목', '금', '토'][day.getDay()]}</span>
                 <span className="pointer-events-none relative mt-1 block text-lg font-semibold tabular-nums">{day.getDate()}</span>
                 <span className="pointer-events-none relative mt-1 block text-xs">{loading ? '…' : `${count}개`}</span>
-                {dayEvents.length ? <div className="relative mt-2 space-y-1 text-left">{dayEvents.slice(0, 2).map((event) => <EventPreview event={event} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} 미리보기`} className="block w-full truncate border-l-2 border-default-primary bg-default-fill px-1 py-1 text-left text-xs text-default-label hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary">{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}{count > 2 ? <span className="pointer-events-none block px-1 text-xs">+{count - 2}개 더</span> : null}</div> : null}
+                {dayEvents.length ? <div className="relative mt-2 space-y-1 text-left">{dayEvents.slice(0, 2).map((event) => <EventPreview event={event} now={now} key={event.id}><button type="button" aria-label={`${event.title ?? '제목 없는 일정'} · ${scheduleStatusStyles[scheduleStatus(event, now)].label} 미리보기`} style={{ borderColor: scheduleStatusStyles[scheduleStatus(event, now)].color }} className={`block w-full truncate border-l-2 ${event.status === 'CANCELLED' ? 'line-through' : ''} bg-default-fill px-1 py-1 text-left text-xs text-default-label hover:bg-default-primary-soft focus-visible:outline-2 focus-visible:outline-default-primary`}>{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</button></EventPreview>)}{count > 2 ? <span className="pointer-events-none block px-1 text-xs">+{count - 2}개 더</span> : null}</div> : null}
               </div>;
             })}
           </div> : null}

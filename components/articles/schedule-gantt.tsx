@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { scheduleStatus, scheduleStatusStyles } from '@/lib/schedule-status';
 import { EventPreview } from '@/components/articles/event-preview';
 import { ScheduleGantt } from '@/lib/schedule-gantt';
 import { dateKey } from '@/lib/schedule-calendar';
@@ -10,17 +11,10 @@ import type { VEventResponse } from '@/types/event';
 
 const format = (time: number) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(time);
 
-type Props = Readonly<{ days: Date[]; events: readonly VEventResponse[]; loading: boolean; period: 'day' | 'week'; onPeriodChange: (period: 'day' | 'week') => void }>;
+type Props = Readonly<{ now: number; days: Date[]; events: readonly VEventResponse[]; loading: boolean; period: 'day' | 'week'; onPeriodChange: (period: 'day' | 'week') => void }>;
 
 
-export function ScheduleGanttView({ days, events, loading, period, onPeriodChange }: Props) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60000);
-    const refresh = () => setNow(Date.now());
-    document.addEventListener('visibilitychange', refresh);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, []);
+export function ScheduleGanttView({ days, events, now, loading, period, onPeriodChange }: Props) {
   const start = eventTime(`${dateKey(days[0])}T00:00:00`, 'Asia/Seoul')!;
   const chart = useMemo(() => new ScheduleGantt(start, start + days.length * 86400000), [start, days.length]);
   const { rows, unavailable } = useMemo(() => chart.layout(events), [chart, events]);
@@ -41,15 +35,16 @@ export function ScheduleGanttView({ days, events, loading, period, onPeriodChang
             <div className="relative h-8 border-l border-default-separator">{ticks.map((tick, index) => <span key={index} className={`absolute top-0 whitespace-nowrap text-xs text-default-secondary-label ${tick.position === 100 ? '-translate-x-full' : 'translate-x-1'}`} style={{ left: `${tick.position}%` }}>{tick.label}</span>)}</div>
           </div>
           {rows.map(({ event, start: eventStart, end, left, width, continuesBefore, continuesAfter }) => {
+            const status = scheduleStatus(event, now);
             const details = `${format(eventStart)} – ${end === null ? '종료 시간 미정' : format(end)}${event.statusDescription ? ` · ${event.statusDescription}` : ''}`;
             return <div key={event.id} className="grid grid-cols-[12rem_minmax(0,1fr)] border-b border-default-separator">
               <div className="min-w-0 py-3 pr-3"><p className="break-words text-sm font-semibold text-default-label">{event.articleId ? <Link className="hover:underline focus-visible:outline-2" href={`/articles/${encodeURIComponent(event.articleId)}`}>{event.title ?? '제목 없는 일정'} ↗</Link> : event.title ?? '제목 없는 일정'}</p><p className="mt-1 text-xs text-default-secondary-label">{details}</p></div>
               <div className="relative min-h-16 border-l border-default-separator bg-default-fill/30" aria-label={`${event.title ?? '제목 없는 일정'}: ${details}`}>
                 {ticks.filter((tick) => tick.position < 100).map((tick, i) => <span key={i} aria-hidden="true" className="absolute inset-y-0 border-l border-default-separator/50" style={{ left: `${tick.position}%` }} />)}
                 {nowPosition !== null ? <span aria-hidden="true" className="absolute inset-y-0 z-10 border-l-2 border-default-primary" style={{ left: `${nowPosition}%` }} /> : null}
-                <span aria-hidden="true" className={`absolute top-5 h-6 bg-default-primary ${end === null ? 'w-2 rounded-full' : 'min-w-1'}`} style={{ left: `${left}%`, ...(end === null ? {} : { width: `${width}%` }) }} />
-                <EventPreview event={event} details={details}>
-                  <button type="button" aria-label={`${event.title ?? '제목 없는 일정'} 미리보기`} className="absolute top-2 z-20 h-11 min-w-11 -translate-x-1/2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-default-label" style={{ left: `clamp(1.375rem, ${left + width / 2}%, calc(100% - 1.375rem))`, width: `${width}%` }} />
+                <span aria-hidden="true" className={`absolute top-5 h-6 overflow-hidden whitespace-nowrap text-ellipsis text-xs leading-6 text-white ${end === null ? 'w-2 rounded-full' : 'min-w-1'} ${status === 'cancelled' ? 'line-through' : ''}`} style={{ left: `${left}%`, backgroundColor: scheduleStatusStyles[status].color, ...(end === null ? {} : { width: `${width}%` }) }}>{end !== null ? event.title ?? '제목 없는 일정' : null}</span>
+                <EventPreview event={event} now={now} details={details}>
+                  <button type="button" aria-label={`${event.title ?? '제목 없는 일정'} · ${scheduleStatusStyles[status].label} 미리보기`} className="absolute top-2 z-20 h-11 min-w-11 -translate-x-1/2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-default-label" style={{ left: `clamp(1.375rem, ${left + width / 2}%, calc(100% - 1.375rem))`, width: `${width}%` }} />
                 </EventPreview>
                 {continuesBefore ? <span className="absolute left-0 top-5 text-xs text-white" aria-hidden="true">◀</span> : null}{continuesAfter ? <span className="absolute right-0 top-5 text-xs text-white" aria-hidden="true">▶</span> : null}
               </div>
