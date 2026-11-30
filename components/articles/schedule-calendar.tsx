@@ -8,7 +8,7 @@ import { fetchMonthlyEvents } from '@/lib/home-summary';
 import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
 import type { VEventResponse } from '@/types/event';
 import { formatEventLocation } from '@/lib/event-location';
-import { calendarRange, dateKey, groupEventsByDay, monthDays } from '@/lib/schedule-calendar';
+import { calendarRange, dateKey, groupEventsByDay, monthDays, weekDays } from '@/lib/schedule-calendar';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useScheduleSelection } from '@/components/articles/schedule-selection-context';
@@ -78,6 +78,7 @@ function EventRow({ event }: Readonly<{ event: VEventResponse }>) {
 export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const { showToast } = useToast();
   const [month, setMonth] = useState(() => new Date());
+  const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
   const selection = useScheduleSelection();
   const setSharedSelectedDay = selection?.setSelectedDay;
@@ -87,10 +88,13 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const days = useMemo(() => monthDays(month), [month]);
+  const selectedDate = useMemo(() => new Date(`${selectedDay}T00:00:00`), [selectedDay]);
+  const monthGrid = useMemo(() => monthDays(month), [month]);
+  const weekStart = dateKey(weekDays(selectedDate)[0]);
+  const weekGrid = useMemo(() => weekDays(new Date(`${weekStart}T00:00:00`)), [weekStart]);
+  const days = useMemo(() => view === 'month' ? monthGrid : view === 'week' ? weekGrid : [selectedDate], [monthGrid, weekGrid, selectedDate, view]);
   const eventsByDay = useMemo(() => groupEventsByDay(days, events), [days, events]);
-  const selectedDate = new Date(`${selectedDay}T00:00:00`);
-  const selectedEvents = eventsByDay.get(selectedDay) ?? [];
+  const selectedEvents = [...(eventsByDay.get(selectedDay) ?? [])].sort((a, b) => (a.dtStart ?? '').localeCompare(b.dtStart ?? ''));
   const subscriptionUrl = `${APPLICATION_API_BASE_URL}/calendars/categories/${encodeURIComponent(categoryId)}/events.ics`;
 
   useEffect(() => {
@@ -124,12 +128,28 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
     return () => controller.abort();
   }, [categoryId, days, query]);
 
-  function moveMonth(amount: number) {
-    const nextMonth = new Date(month.getFullYear(), month.getMonth() + amount, 1);
-    setMonth(nextMonth);
-    const nextDay = dateKey(nextMonth);
+  function selectDay(day: Date) {
+    const nextDay = dateKey(day);
     setSelectedDay(nextDay);
     setSharedSelectedDay?.(nextDay);
+  }
+
+  function movePeriod(amount: number) {
+    if (view === 'month') {
+      const nextMonth = new Date(month.getFullYear(), month.getMonth() + amount, 1);
+      setMonth(nextMonth);
+      selectDay(nextMonth);
+    } else {
+      const next = new Date(selectedDate);
+      next.setDate(next.getDate() + amount * (view === 'week' ? 7 : 1));
+      setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+      selectDay(next);
+    }
+  }
+
+  function changeView(nextView: 'month' | 'week' | 'day') {
+    setMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
+    setView(nextView);
   }
 
   async function copySubscriptionUrl() {
@@ -150,7 +170,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
           <CalendarDays className="text-default-secondary-label size-5" />
           <div>
             <p className="text-default-tertiary-label text-[0.65rem] font-semibold tracking-[0.18em] uppercase">Schedule / Calendar</p>
-            <h2 className="text-default-label mt-1 text-lg font-semibold">{formatMonth(month)}</h2>
+            <h2 className="text-default-label mt-1 text-lg font-semibold">{view === 'month' ? formatMonth(month) : view === 'week' ? `${days[0].getFullYear()}년 ${formatSelectedDate(days[0])} – ${days[6].getFullYear()}년 ${formatSelectedDate(days[6])}` : `${selectedDate.getFullYear()}년 ${formatSelectedDate(selectedDate)}`}</h2>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -159,16 +179,22 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
             구독 URL
           </button>
           <div className="flex items-center border border-default-separator">
-            <button aria-label="이전 달" className="text-default-secondary-label hover:bg-default-fill focus-visible:outline-default-label p-2 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px]" type="button" onClick={() => moveMonth(-1)}><ChevronLeft className="size-4" /></button>
-            <button aria-label="다음 달" className="text-default-secondary-label hover:bg-default-fill focus-visible:outline-default-label border-l border-default-separator p-2 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px]" type="button" onClick={() => moveMonth(1)}><ChevronRight className="size-4" /></button>
+            <button aria-label={`이전 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="text-default-secondary-label hover:bg-default-fill focus-visible:outline-default-label p-2 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px]" type="button" onClick={() => movePeriod(-1)}><ChevronLeft className="size-4" /></button>
+            <button aria-label={`다음 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="text-default-secondary-label hover:bg-default-fill focus-visible:outline-default-label border-l border-default-separator p-2 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px]" type="button" onClick={() => movePeriod(1)}><ChevronRight className="size-4" /></button>
           </div>
         </div>
       </header>
 
+      <div role="group" aria-label="캘린더 보기" className="border-default-separator flex border-b px-3 py-3 sm:px-5">
+        {([['month', '월별'], ['week', '주간'], ['day', '일별']] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={view === value} onClick={() => changeView(value)} className={`min-h-11 border border-default-separator px-4 text-sm font-semibold transition ${view === value ? 'bg-default-label text-default-surface' : 'text-default-secondary-label hover:bg-default-fill'}`}>{label}</button>
+        ))}
+      </div>
+
       {error ? <p className="text-default-secondary-label px-4 py-10 text-center text-sm">{error}</p> : null}
       {!error ? (
-        <div className="grid lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.8fr)]">
-          <div className="min-w-0 p-3 sm:p-5">
+        <div>
+          {view === 'month' ? <div className="min-w-0 p-3 sm:p-5">
             <div className="grid grid-cols-7 border-t border-l border-default-separator text-center text-[0.65rem] font-semibold tracking-[0.12em] text-default-tertiary-label uppercase">
               {['일', '월', '화', '수', '목', '금', '토'].map((day, index) => <span className={`border-r border-b border-default-separator py-2 ${dayToneClass(index)}`} key={day}>{day}</span>)}
             </div>
@@ -187,7 +213,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                     className={`relative flex min-h-20 min-w-0 flex-col items-start border-r border-b border-default-separator p-1.5 text-left transition sm:min-h-28 sm:p-2 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}
                     key={key}
                     type="button"
-                    onClick={() => { setSelectedDay(key); setSharedSelectedDay?.(key); }}
+                    onClick={() => selectDay(day)}
                   >
                     {selected ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-2 border-default-primary" /> : null}
                     <span className={`text-sm ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-60'}`} ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>{day.getDate()}</span>
@@ -204,8 +230,17 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                 );
               })}
             </div>
-          </div>
-          <aside className="border-default-separator border-t lg:border-t-0 lg:border-l">
+          </div> : view === 'week' ? <div className="divide-y divide-default-separator" aria-label="주간 일정">
+            {days.map((day) => {
+              const key = dateKey(day);
+              const dayEvents = [...(eventsByDay.get(key) ?? [])].sort((a, b) => (a.dtStart ?? '').localeCompare(b.dtStart ?? ''));
+              return <section key={key} className="grid gap-2 px-4 py-4 sm:grid-cols-[10rem_1fr] sm:px-5">
+                <button type="button" aria-pressed={selectedDay === key} onClick={() => selectDay(day)} className={`min-h-11 text-left text-sm font-semibold ${selectedDay === key ? 'text-default-primary' : 'text-default-label'}`}>{formatSelectedDate(day)}{selectedDay === key ? ' · 선택' : ''}</button>
+                <div className="divide-y divide-default-separator">{loading ? <p role="status" className="py-3 text-sm text-default-secondary-label">일정을 불러오는 중입니다.</p> : dayEvents.length ? dayEvents.map((event) => <EventRow key={event.id} event={event} />) : <p className="py-3 text-sm text-default-tertiary-label">일정이 없습니다.</p>}</div>
+              </section>;
+            })}
+          </div> : null}
+          <aside className="border-default-separator border-t">
             <div className="border-default-separator border-b px-4 py-4 sm:px-5">
               <p className="text-default-tertiary-label text-[0.65rem] font-semibold tracking-[0.16em] uppercase">선택한 날짜 · Selected day</p>
               <h3 className="text-default-label mt-1 text-base font-semibold">{formatSelectedDate(selectedDate)}</h3>

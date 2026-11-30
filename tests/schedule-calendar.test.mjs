@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calendarRange, dateKey, groupEventsByDay, monthDays, selectedDateTime } from '../lib/schedule-calendar.ts';
+import { calendarRange, dateKey, groupEventsByDay, monthDays, selectedDateTime, weekDays } from '../lib/schedule-calendar.ts';
+
+test('주간 범위는 일요일에 시작하며 월과 연도 경계를 넘는다', () => {
+  const days = weekDays(new Date(2027, 0, 1));
+  assert.equal(dateKey(days[0]), '2026-12-27');
+  assert.equal(dateKey(days[6]), '2027-01-02');
+  assert.equal(dateKey(calendarRange(days).end), '2027-01-03');
+});
 
 test('선택한 날짜에 현재 현지 시각을 결합하고 잘못된 날짜를 무시한다', () => {
   const now = new Date(2026, 10, 30, 23, 7);

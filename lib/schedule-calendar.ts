@@ -21,6 +21,16 @@ export function monthDays(month: Date): Date[] {
   });
 }
 
+export function weekDays(date: Date): Date[] {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  start.setDate(start.getDate() - start.getDay());
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(start);
+    day.setDate(start.getDate() + index);
+    return day;
+  });
+}
+
 export function calendarRange(days: Date[]): { start: Date; end: Date } {
   const start = new Date(days[0]);
   const end = new Date(days[days.length - 1]);
