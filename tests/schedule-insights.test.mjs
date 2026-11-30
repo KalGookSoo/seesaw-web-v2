@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { eventTime, insightEvents, insightRange, seoulDateTime, weekSummary } from '../lib/schedule-insights.ts';
+import { currentAndUpcoming, eventTime, insightEvents, insightRange, seoulDateTime, weekSummary } from '../lib/schedule-insights.ts';
+
+test('진행 중과 24시간 이내 일정을 시작·종료 경계에 따라 구분한다', () => {
+  const now = new Date('2026-12-01T03:00:00Z');
+  const events = [
+    { id: 'ongoing', dtStart: '2026-12-01T12:00:00', dtEnd: '2026-12-01T13:00:00' },
+    { id: 'ended', dtStart: '2026-12-01T11:00:00', dtEnd: '2026-12-01T12:00:00' },
+    { id: 'next', dtStart: '2026-12-02T12:00:00', dtEnd: '2026-12-02T13:00:00' },
+    { id: 'later', dtStart: '2026-12-02T12:00:01' },
+    { id: 'missing-end', dtStart: '2026-12-01T11:30:00' },
+    { id: 'cancelled', dtStart: '2026-12-01T13:00:00', status: 'CANCELLED' }
+  ];
+  const result = currentAndUpcoming(events, now);
+  assert.deepEqual(result.ongoing.map((event) => event.id), ['ongoing']);
+  assert.deepEqual(result.upcoming.map((event) => event.id), ['next']);
+});
 
 test('한국 시간 기준으로 연도 경계의 주와 조회 범위를 계산한다', () => {
   const now = new Date('2027-01-02T15:30:00Z');

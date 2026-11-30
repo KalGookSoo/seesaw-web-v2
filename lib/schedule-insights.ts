@@ -42,6 +42,22 @@ export function insightEvents(events: readonly VEventResponse[]): VEventResponse
   return [...unique.values()].sort((a, b) => eventTime(a.dtStart, a.tzid)! - eventTime(b.dtStart, b.tzid)!);
 }
 
+export function currentAndUpcoming(events: readonly VEventResponse[], now: Date) {
+  const time = now.getTime();
+  const eligible = insightEvents(events);
+  return {
+    ongoing: eligible.filter((event) => {
+      const start = eventTime(event.dtStart, event.tzid)!;
+      const end = eventTime(event.dtEnd, event.tzid);
+      return end !== null && end > start && start <= time && time < end;
+    }),
+    upcoming: eligible.filter((event) => {
+      const start = eventTime(event.dtStart, event.tzid)!;
+      return start > time && start <= time + DAY;
+    })
+  };
+}
+
 export function eventOverlaps(event: VEventResponse, start: number, end: number): boolean {
   const eventStart = eventTime(event.dtStart, event.tzid);
   if (eventStart === null) return false;
