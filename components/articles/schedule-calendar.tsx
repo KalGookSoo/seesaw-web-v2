@@ -54,7 +54,7 @@ function eventHref(event: VEventResponse): string | null {
 function EventRow({ event }: Readonly<{ event: VEventResponse }>) {
   const href = eventHref(event);
   const content = (
-    <div className="group border-default-separator bg-default-surface border-b px-4 py-4 last:border-b-0">
+    <div className="group bg-default-surface px-4 py-4">
       <p className="text-default-tertiary-label flex items-center gap-1.5 text-xs">
         <Clock3 aria-hidden className="size-3.5 shrink-0" />{formatTime(event.dtStart)}
       </p>
@@ -95,6 +95,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
     const range = calendarRange(days);
     setLoading(true);
     setError(null);
+    setEvents([]);
 
     fetchMonthlyEvents(categoryId, range.start, range.end, {
       query,
@@ -162,7 +163,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
             <div className="grid grid-cols-7 border-t border-l border-default-separator text-center text-[0.65rem] font-semibold tracking-[0.12em] text-default-tertiary-label uppercase">
               {['일', '월', '화', '수', '목', '금', '토'].map((day, index) => <span className={`border-r border-b border-default-separator py-2 ${dayToneClass(index)}`} key={day}>{day}</span>)}
             </div>
-            <div className={`grid grid-cols-7 border-l border-default-separator ${loading ? 'opacity-50' : ''}`}>
+            <div aria-busy={loading} className={`grid grid-cols-7 border-l border-default-separator ${loading ? 'opacity-50' : ''}`}>
               {days.map((day) => {
                 const key = dateKey(day);
                 const dayEvents = eventsByDay.get(key) ?? [];
@@ -174,20 +175,22 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                     aria-label={`${key}${today ? ' 오늘' : ''}${selected ? ' 선택됨' : ''} 일정 ${dayEvents.length}개`}
                     aria-pressed={selected}
                     aria-current={today ? 'date' : undefined}
-                    className={`relative min-h-20 border-r border-b border-default-separator p-2 text-left transition sm:min-h-28 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}
+                    className={`relative flex min-h-20 min-w-0 flex-col items-start border-r border-b border-default-separator p-1.5 text-left transition sm:min-h-28 sm:p-2 ${selected ? 'bg-default-primary-soft' : currentMonth ? 'bg-default-surface hover:bg-default-fill' : 'bg-default-fill/45 hover:bg-default-fill'}`}
                     key={key}
                     type="button"
                     onClick={() => setSelectedDay(key)}
                   >
                     {selected ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-2 border-default-primary" /> : null}
-                    <span className={`text-xs ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-45'}`} ${today ? 'underline underline-offset-4' : ''}`}>{day.getDate()}</span>
-                    <span className="mt-2 flex flex-wrap gap-1">
-                      {dayEvents.slice(0, 3).map((event) => <span className="bg-default-label size-1.5" key={event.id} />)}
-                      {dayEvents.length > 3 ? <span className="text-default-tertiary-label text-[0.6rem]">+{dayEvents.length - 3}</span> : null}
-                    </span>
-                    <span className="mt-2 hidden space-y-1 sm:block">
-                      {dayEvents.slice(0, 2).map((event) => <span className="text-default-secondary-label block truncate border-l-2 border-default-label pl-1 text-[0.65rem]" key={event.id}>{event.title}</span>)}
-                    </span>
+                    <span className={`text-sm ${selected ? 'font-bold text-default-label' : `font-medium ${dayToneClass(day.getDay())} ${currentMonth ? '' : 'opacity-60'}`} ${today ? 'underline decoration-2 underline-offset-4' : ''}`}>{day.getDate()}</span>
+                    {dayEvents.length > 0 ? (
+                      <>
+                        <span aria-hidden="true" className="bg-default-primary-soft text-default-label mt-2 inline-flex min-w-6 items-center justify-center px-1 py-0.5 text-xs font-semibold sm:hidden">{dayEvents.length}</span>
+                        <span aria-hidden="true" className="mt-2 hidden w-full min-w-0 space-y-1 sm:block">
+                          {dayEvents.slice(0, 2).map((event) => <span className="bg-default-fill text-default-label block truncate border-l-2 border-default-primary px-1.5 py-1 text-xs font-medium" key={event.id}>{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</span>)}
+                          {dayEvents.length > 2 ? <span className="text-default-secondary-label block px-1 text-xs font-semibold">+{dayEvents.length - 2}개 더</span> : null}
+                        </span>
+                      </>
+                    ) : null}
                   </button>
                 );
               })}
@@ -195,10 +198,11 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
           </div>
           <aside className="border-default-separator border-t lg:border-t-0 lg:border-l">
             <div className="border-default-separator border-b px-4 py-4 sm:px-5">
-              <p className="text-default-tertiary-label text-[0.65rem] font-semibold tracking-[0.16em] uppercase">Selected day</p>
+              <p className="text-default-tertiary-label text-[0.65rem] font-semibold tracking-[0.16em] uppercase">선택한 날짜 · Selected day</p>
               <h3 className="text-default-label mt-1 text-base font-semibold">{formatSelectedDate(selectedDate)}</h3>
+              {!loading ? <p className="text-default-secondary-label mt-1 text-xs">일정 {selectedEvents.length}개</p> : null}
             </div>
-            {selectedEvents.length > 0 ? <div>{selectedEvents.map((event) => <EventRow event={event} key={event.id} />)}</div> : <p className="text-default-tertiary-label px-4 py-10 text-center text-sm sm:px-5">선택한 날짜에 일정이 없습니다.</p>}
+            {loading ? <p role="status" className="text-default-secondary-label px-4 py-10 text-center text-sm sm:px-5">일정을 불러오는 중입니다.</p> : selectedEvents.length > 0 ? <div className="divide-y divide-default-separator">{selectedEvents.map((event) => <EventRow event={event} key={event.id} />)}</div> : <p className="text-default-tertiary-label px-4 py-10 text-center text-sm sm:px-5">선택한 날짜에 일정이 없습니다.</p>}
           </aside>
         </div>
       ) : null}
