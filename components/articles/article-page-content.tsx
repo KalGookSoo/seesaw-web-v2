@@ -558,7 +558,7 @@ export function ArticlePageContent({
             <ArticleTimeline fixedArticles={fixedArticles} page={page} viewType={viewType} />
           )}
 
-          {viewType === 'TABLE' ? <Pagination page={page} search={search} /> : null}
+          {viewType === 'TABLE' && scheduleView !== 'CALENDAR' ? <Pagination page={page} search={search} /> : null}
         </div>
       </ContentContainer>
       </ScheduleSelectionProvider>
