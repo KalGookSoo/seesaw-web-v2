@@ -62,14 +62,13 @@
 }
 
 .articleTitle {
-  max-width: 44rem;
   margin: 0;
   color: var(--default-label);
   font-size: clamp(1.25rem, 2vw, 1.5rem);
   font-weight: 850;
   letter-spacing: -0.07em;
   line-height: 1.05;
-  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .articleMeta {
