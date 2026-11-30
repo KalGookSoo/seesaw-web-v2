@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { calendarRange, dateKey, groupEventsByDay, monthDays } from '../lib/schedule-calendar.ts';
+
+test('달력에 표시되는 42일 전체와 배타적 종료 경계를 조회한다', () => {
+  const days = monthDays(new Date(2026, 10, 1));
+  const range = calendarRange(days);
+  assert.equal(days.length, 42);
+  assert.equal(dateKey(range.start), '2026-11-01');
+  assert.equal(dateKey(range.end), '2026-12-13');
+  const yearDays = monthDays(new Date(2027, 0, 1));
+  assert.equal(dateKey(yearDays[0]), '2026-12-27');
+  assert.equal(dateKey(calendarRange(yearDays).end), '2027-02-07');
+});
+
+test('인접 달과 여러 날에 걸친 일정을 겹치는 날짜에 표시한다', () => {
+  const days = monthDays(new Date(2026, 10, 1));
+  const events = [
+    { id: 'adjacent', dtStart: '2026-12-03T19:00:00', dtEnd: '2026-12-03T21:00:00' },
+    { id: 'multi', dtStart: '2026-11-30T10:00:00', dtEnd: '2026-12-03T00:00:00' },
+    { id: 'instant', dtStart: '2026-12-12T23:59:59' }
+  ];
+  const grouped = groupEventsByDay(days, events);
+  assert.deepEqual(grouped.get('2026-12-03')?.map((event) => event.id), ['adjacent']);
+  assert.deepEqual(grouped.get('2026-12-02')?.map((event) => event.id), ['multi']);
+  assert.deepEqual(grouped.get('2026-12-12')?.map((event) => event.id), ['instant']);
+});

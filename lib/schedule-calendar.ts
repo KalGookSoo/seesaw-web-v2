@@ -1,0 +1,39 @@
+import type { VEventResponse } from '../types/event.ts';
+
+export function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function monthDays(month: Date): Date[] {
+  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
+  firstDay.setDate(firstDay.getDate() - firstDay.getDay());
+  return Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(firstDay);
+    day.setDate(firstDay.getDate() + index);
+    return day;
+  });
+}
+
+export function calendarRange(days: Date[]): { start: Date; end: Date } {
+  const start = new Date(days[0]);
+  const end = new Date(days[days.length - 1]);
+  end.setDate(end.getDate() + 1);
+  return { start, end };
+}
+
+export function groupEventsByDay(days: Date[], events: readonly VEventResponse[]): Map<string, VEventResponse[]> {
+  const grouped = new Map<string, VEventResponse[]>();
+  for (const day of days) {
+    const nextDay = new Date(day);
+    nextDay.setDate(nextDay.getDate() + 1);
+    const dayEvents = events.filter((event) => {
+      if (!event.dtStart) return false;
+      const start = new Date(event.dtStart).getTime();
+      const end = event.dtEnd ? new Date(event.dtEnd).getTime() : start;
+      if (!Number.isFinite(start)) return false;
+      return start < nextDay.getTime() && (Number.isFinite(end) && end > start ? end > day.getTime() : start >= day.getTime());
+    });
+    if (dayEvents.length) grouped.set(dateKey(day), dayEvents);
+  }
+  return grouped;
+}

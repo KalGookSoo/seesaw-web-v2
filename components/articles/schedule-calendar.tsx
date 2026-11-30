@@ -8,6 +8,7 @@ import { fetchMonthlyEvents } from '@/lib/home-summary';
 import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
 import type { VEventResponse } from '@/types/event';
 import { formatEventLocation } from '@/lib/event-location';
+import { calendarRange, dateKey, groupEventsByDay, monthDays } from '@/lib/schedule-calendar';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 
@@ -15,27 +16,6 @@ type ScheduleCalendarProps = Readonly<{
   categoryId: string;
   query?: string | null;
 }>;
-
-function dateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-function monthDays(month: Date): Date[] {
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
-  firstDay.setDate(firstDay.getDate() - firstDay.getDay());
-  return Array.from({ length: 42 }, (_, index) => {
-    const day = new Date(firstDay);
-    day.setDate(firstDay.getDate() + index);
-    return day;
-  });
-}
-
-function monthRange(month: Date): { start: Date; end: Date } {
-  return {
-    start: new Date(month.getFullYear(), month.getMonth(), 1, 0, 0, 0),
-    end: new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59)
-  };
-}
 
 function formatMonth(month: Date): string {
   return new Intl.DateTimeFormat('ko-KR', {
@@ -105,22 +85,14 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
   const [copied, setCopied] = useState(false);
 
   const days = useMemo(() => monthDays(month), [month]);
-  const eventsByDay = useMemo(() => {
-    const grouped = new Map<string, VEventResponse[]>();
-    events.forEach((event) => {
-      if (!event.dtStart) return;
-      const key = dateKey(new Date(event.dtStart));
-      grouped.set(key, [...(grouped.get(key) ?? []), event]);
-    });
-    return grouped;
-  }, [events]);
+  const eventsByDay = useMemo(() => groupEventsByDay(days, events), [days, events]);
   const selectedDate = new Date(`${selectedDay}T00:00:00`);
   const selectedEvents = eventsByDay.get(selectedDay) ?? [];
   const subscriptionUrl = `${APPLICATION_API_BASE_URL}/calendars/categories/${encodeURIComponent(categoryId)}/events.ics`;
 
   useEffect(() => {
     const controller = new AbortController();
-    const range = monthRange(month);
+    const range = calendarRange(days);
     setLoading(true);
     setError(null);
 
@@ -142,7 +114,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
       });
 
     return () => controller.abort();
-  }, [categoryId, month, query]);
+  }, [categoryId, days, query]);
 
   function moveMonth(amount: number) {
     const nextMonth = new Date(month.getFullYear(), month.getMonth() + amount, 1);
