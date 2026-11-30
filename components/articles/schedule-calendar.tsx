@@ -186,14 +186,21 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
         </div>
       </header>
 
-      <div role="group" aria-label="캘린더 보기" className="border-default-separator flex border-b px-3 py-3 sm:px-5">
-        {([['month', '월별'], ['week', '주간'], ['day', '일별']] as const).map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={view === value} onClick={() => changeView(value)} className={`min-h-11 border border-default-separator px-4 text-sm font-semibold transition ${view === value ? 'bg-default-label text-default-surface' : 'text-default-secondary-label hover:bg-default-fill'}`}>{label}</button>
+      <div role="tablist" aria-label="캘린더 보기" className="border-default-separator flex border-b px-3 py-3 sm:px-5">
+        {([['month', '월별'], ['week', '주간'], ['day', '일별']] as const).map(([value, label], index, tabs) => (
+          <button key={value} id={`calendar-tab-${value}`} type="button" role="tab" aria-selected={view === value} aria-controls="calendar-view-panel" tabIndex={view === value ? 0 : -1} onClick={() => changeView(value)} onKeyDown={(event) => {
+            const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+            if (next < 0) return;
+            event.preventDefault();
+            changeView(tabs[next][0]);
+            (event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next])?.focus();
+          }} className={`min-h-11 border border-default-separator px-4 text-sm font-semibold transition ${view === value ? 'bg-default-label text-default-surface' : 'text-default-secondary-label hover:bg-default-fill'}`}>{label}</button>
         ))}
       </div>
 
-      <ScheduleInsights categoryId={categoryId} />
+      <ScheduleInsights categoryId={categoryId} visibleEvents={events} visibleStart={`${dateKey(days[0])}T00:00:00`} visibleEnd={`${dateKey(calendarRange(days).end)}T00:00:00`} visibleLoading={loading} visibleError={error} filtered={Boolean(query?.trim())} />
 
+      <div id="calendar-view-panel" role="tabpanel" aria-labelledby={`calendar-tab-${view}`}>
       {error ? <p className="text-default-secondary-label px-4 py-10 text-center text-sm">{error}</p> : null}
       {!error ? (
         <div>
@@ -253,6 +260,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
           </aside>
         </div>
       ) : null}
+      </div>
       <Modal
         description="외부 캘린더 앱의 URL 구독 기능에 아래 주소를 등록하면 이 카테고리의 일정을 구독할 수 있습니다."
         footer={<button className="bg-default-primary text-white hover:bg-default-primary-muted focus-visible:outline-default-label inline-flex h-10 items-center px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-[-2px]" type="button" onClick={() => setSubscriptionOpen(false)}>닫기</button>}
