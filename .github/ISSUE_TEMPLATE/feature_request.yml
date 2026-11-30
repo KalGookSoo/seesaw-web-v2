@@ -1,0 +1,44 @@
+name: 기능 요청
+description: 새로운 기능이나 개선을 제안해 주세요.
+title: '[기능] '
+labels: [enhancement]
+assignees: [KalGookSoo]
+projects: [KalGookSoo/8]
+type: Feature
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 기능 요약
+      description: 제안하는 기능을 한두 문장으로 설명해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 문제/배경
+  - type: textarea
+    id: solution
+    attributes:
+      label: 제안하는 해결 방향
+      description: 원하는 동작과 완료 조건을 작성해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 기대 효과/가치
+  - type: textarea
+    id: notes
+    attributes:
+      label: 추가 정보
+      description: 관련 이슈, 참고 자료 또는 고려한 대안을 작성해 주세요.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 체크리스트
+      options:
+        - label: 중복 제안을 검색했습니다.
+          required: true
+        - label: 기능 범위와 기대 효과를 정리했습니다.
+          required: true

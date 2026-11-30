@@ -1,0 +1,60 @@
+name: 버그 리포트
+description: 재현 조건과 기대·실제 동작을 작성해 주세요.
+title: '[버그] '
+labels: [bug]
+assignees: [KalGookSoo]
+projects: [KalGookSoo/8]
+type: Bug
+body:
+  - type: input
+    id: scenario
+    attributes:
+      label: 시나리오 제목
+      description: 문제가 발생하는 상황을 한 줄로 요약해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: given
+    attributes:
+      label: Given(전제 조건)
+      description: 재현에 필요한 상태와 환경을 작성해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: when
+    attributes:
+      label: When(행동)
+      description: 재현 단계를 작성해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Then(기대 결과)
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: But(실제 결과)
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 환경 정보
+      description: OS, 브라우저, 화면 크기, 앱 버전 등을 작성해 주세요.
+  - type: textarea
+    id: notes
+    attributes:
+      label: 추가 정보
+      description: 스크린샷, 로그, 관련 이슈 또는 해결 아이디어를 작성해 주세요.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 체크리스트
+      options:
+        - label: 중복 이슈를 검색했습니다.
+          required: true
+        - label: 재현 절차와 확인 가능한 환경 정보를 기입했습니다.
+          required: true

@@ -1,0 +1,41 @@
+name: 일반 이슈
+description: 작업, 개선 또는 논의할 내용을 작성해 주세요.
+title: '[이슈] '
+assignees: [KalGookSoo]
+projects: [KalGookSoo/8]
+type: Task
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 이슈 설명
+      description: 해결하려는 문제나 작업을 설명해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: 현재 상황
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대하는 결과
+      description: 완료 조건을 작성해 주세요.
+  - type: textarea
+    id: solution
+    attributes:
+      label: 해결 방안
+  - type: textarea
+    id: notes
+    attributes:
+      label: 추가 정보
+      description: 관련 이슈나 참고 자료를 작성해 주세요.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 체크리스트
+      options:
+        - label: 중복 이슈를 검색했습니다.
+          required: true
+        - label: 범위와 기대 결과를 정리했습니다.
+          required: true
