@@ -56,11 +56,12 @@ function eventHref(event: VEventResponse): string | null {
 function EventRow({ event }: Readonly<{ event: VEventResponse }>) {
   const href = eventHref(event);
   const content = (
-    <div className="group bg-default-surface px-4 py-4">
-      <p className="text-default-tertiary-label flex items-center gap-1.5 text-xs">
+    <div className="group grid gap-2 bg-default-surface px-4 py-5 transition-colors hover:bg-default-fill sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4 sm:px-5">
+      <p className="text-default-primary flex items-center gap-1.5 text-xs font-semibold">
         <Clock3 aria-hidden className="size-3.5 shrink-0" />{formatTime(event.dtStart)}
       </p>
-      <p className="text-default-label group-hover:text-default-secondary-label mt-2 break-words text-sm font-semibold transition-colors">
+      <div>
+      <p className="text-default-label group-hover:text-default-primary break-words text-base font-semibold transition-colors">
         {event.title ?? '제목 없는 일정'}
       </p>
       {event.statusDescription ? <p className="text-default-tertiary-label mt-1 text-xs">{event.statusDescription}</p> : null}
@@ -70,6 +71,8 @@ function EventRow({ event }: Readonly<{ event: VEventResponse }>) {
           <span className="min-w-0 [overflow-wrap:anywhere]">{formatEventLocation(event.location, event.locationDetail)}</span>
         </p>
       ) : null}
+      {href ? <span className="text-default-primary mt-2 inline-block text-xs font-semibold">일정 보기 <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-1">↗</span></span> : null}
+      </div>
     </div>
   );
 
@@ -175,18 +178,18 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button className="border-default-separator text-default-secondary-label hover:bg-default-fill focus-visible:outline-default-label inline-flex h-9 items-center gap-1.5 border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2" type="button" onClick={() => setSubscriptionOpen(true)}>
+          <button className="editorial-action" type="button" onClick={() => setSubscriptionOpen(true)}>
             <Link2 className="size-3.5" />
             구독 URL
           </button>
-          <div className="flex items-center border border-default-separator">
-            <button aria-label={`이전 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="text-default-secondary-label hover:bg-default-fill focus-visible:outline-default-label p-2 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px]" type="button" onClick={() => movePeriod(-1)}><ChevronLeft className="size-4" /></button>
-            <button aria-label={`다음 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="text-default-secondary-label hover:bg-default-fill focus-visible:outline-default-label border-l border-default-separator p-2 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px]" type="button" onClick={() => movePeriod(1)}><ChevronRight className="size-4" /></button>
+          <div className="border-default-separator flex items-center border-l pl-2">
+            <button aria-label={`이전 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="editorial-action" type="button" onClick={() => movePeriod(-1)}><ChevronLeft className="size-4" /></button>
+            <button aria-label={`다음 ${view === 'month' ? '달' : view === 'week' ? '주' : '날'}`} className="editorial-action" type="button" onClick={() => movePeriod(1)}><ChevronRight className="size-4" /></button>
           </div>
         </div>
       </header>
 
-      <div role="tablist" aria-label="캘린더 보기" className="border-default-separator flex border-b px-3 py-3 sm:px-5">
+      <div role="tablist" aria-label="캘린더 보기" className="border-default-separator flex border-b px-3 sm:px-5">
         {([['month', '월별'], ['week', '주간'], ['day', '일별']] as const).map(([value, label], index, tabs) => (
           <button key={value} id={`calendar-tab-${value}`} type="button" role="tab" aria-selected={view === value} aria-controls="calendar-view-panel" tabIndex={view === value ? 0 : -1} onClick={() => changeView(value)} onKeyDown={(event) => {
             const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
@@ -194,7 +197,7 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
             event.preventDefault();
             changeView(tabs[next][0]);
             (event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next])?.focus();
-          }} className={`min-h-11 border border-default-separator px-4 text-sm font-semibold transition ${view === value ? 'bg-default-label text-default-surface' : 'text-default-secondary-label hover:bg-default-fill'}`}>{label}</button>
+          }} className="editorial-tab"><span aria-hidden="true" className="text-default-tertiary-label mr-2 text-[0.65rem] tabular-nums">0{index + 1}</span>{label}</button>
         ))}
       </div>
 
@@ -240,20 +243,21 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
                 );
               })}
             </div>
-          </div> : view === 'week' ? <div className="divide-y divide-default-separator" aria-label="주간 일정">
+          </div> : view === 'week' ? <div className="grid grid-cols-7 border-b border-default-separator" aria-label="주간 날짜 선택">
             {days.map((day) => {
               const key = dateKey(day);
-              const dayEvents = [...(eventsByDay.get(key) ?? [])].sort((a, b) => (a.dtStart ?? '').localeCompare(b.dtStart ?? ''));
-              return <section key={key} className="grid gap-2 px-4 py-4 sm:grid-cols-[10rem_1fr] sm:px-5">
-                <button type="button" aria-pressed={selectedDay === key} onClick={() => selectDay(day)} className={`min-h-11 text-left text-sm font-semibold ${selectedDay === key ? 'text-default-primary' : 'text-default-label'}`}>{formatSelectedDate(day)}{selectedDay === key ? ' · 선택' : ''}</button>
-                <div className="divide-y divide-default-separator">{loading ? <p role="status" className="py-3 text-sm text-default-secondary-label">일정을 불러오는 중입니다.</p> : dayEvents.length ? dayEvents.map((event) => <EventRow key={event.id} event={event} />) : <p className="py-3 text-sm text-default-tertiary-label">일정이 없습니다.</p>}</div>
-              </section>;
+              const count = (eventsByDay.get(key) ?? []).length;
+              return <button key={key} type="button" aria-label={`${key} 일정 ${count}개`} aria-pressed={selectedDay === key} onClick={() => selectDay(day)} className={`min-h-20 min-w-0 border-r border-default-separator px-1 py-3 text-center transition last:border-r-0 ${selectedDay === key ? 'bg-default-primary-soft text-default-label' : 'text-default-secondary-label hover:bg-default-fill'}`}>
+                <span className="block text-xs">{['일', '월', '화', '수', '목', '금', '토'][day.getDay()]}</span>
+                <span className="mt-1 block text-lg font-semibold tabular-nums">{day.getDate()}</span>
+                <span className="mt-1 block text-xs">{loading ? '…' : `${count}개`}</span>
+              </button>;
             })}
           </div> : null}
           <aside className="border-default-separator border-t">
             <div className="border-default-separator border-b px-4 py-4 sm:px-5">
-              <p className="text-default-tertiary-label text-[0.65rem] font-semibold tracking-[0.16em] uppercase">선택한 날짜 · Selected day</p>
-              <h3 className="text-default-label mt-1 text-base font-semibold">{formatSelectedDate(selectedDate)}</h3>
+              <p className="text-default-primary text-[0.65rem] font-semibold tracking-[0.16em] uppercase">Selected day · {String(selectedDate.getDate()).padStart(2, '0')}</p>
+              <h3 className="text-default-label mt-1 text-lg font-semibold">{formatSelectedDate(selectedDate)}</h3>
               {!loading ? <p className="text-default-secondary-label mt-1 text-xs">일정 {selectedEvents.length}개</p> : null}
             </div>
             {loading ? <p role="status" className="text-default-secondary-label px-4 py-10 text-center text-sm sm:px-5">일정을 불러오는 중입니다.</p> : selectedEvents.length > 0 ? <div className="divide-y divide-default-separator">{selectedEvents.map((event) => <EventRow event={event} key={event.id} />)}</div> : <p className="text-default-tertiary-label px-4 py-10 text-center text-sm sm:px-5">선택한 날짜에 일정이 없습니다.</p>}

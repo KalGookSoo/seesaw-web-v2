@@ -28,7 +28,6 @@ export function ScheduleInsights({ categoryId, visibleEvents, visibleStart, visi
   const reuseVisible = !filtered && visibleStart <= seoulDateTime(range.start) && visibleEnd >= seoulDateTime(range.end);
 
   useEffect(() => {
-    if (reuseVisible) return;
     const update = () => setNow(new Date());
     const timer = window.setInterval(update, 60_000);
     document.addEventListener('visibilitychange', update);
@@ -36,6 +35,7 @@ export function ScheduleInsights({ categoryId, visibleEvents, visibleStart, visi
   }, []);
 
   useEffect(() => {
+    if (reuseVisible) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ categoryId, start: seoulDateTime(range.start), end: seoulDateTime(range.end) });
     setState('loading');
@@ -52,21 +52,24 @@ export function ScheduleInsights({ categoryId, visibleEvents, visibleStart, visi
   const current = useMemo(() => currentAndUpcoming(source, now), [source, now]);
   const overlaps = useMemo(() => overlappingEvents(source, range.start, range.end), [source, range.start, range.end]);
   return (
-    <section aria-label="이번 주 일정 브리핑" className="border-default-separator border-b px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-default-label text-base font-semibold">이번 주 브리핑</h3>
-        <span className="text-default-secondary-label text-xs">{label(summary.start, { month: 'long', day: 'numeric' })} – {label(summary.end - 1, { month: 'long', day: 'numeric' })} · 한국 시간 · 현재 카테고리</span>
-      </div>
-      {displayState === 'loading' ? <p role="status" className="text-default-secondary-label mt-4 text-sm">일정을 불러오는 중입니다.</p> : displayState === 'error' ? <p role="alert" className="text-default-red mt-4 text-sm">이번 주 일정을 불러오지 못했습니다.</p> : <>
-        <p className="text-default-label mt-3 text-sm">이번 주 일정 <strong>{summary.week.length}개</strong> · {summary.week.length === 0 ? '이번 주에 일정이 없습니다.' : summary.next ? <>다음 또는 진행 중: {summary.next.articleId ? <Link className="underline" href={`/articles/${encodeURIComponent(summary.next.articleId)}`}>{summary.next.title ?? '제목 없는 일정'}</Link> : summary.next.title ?? '제목 없는 일정'}</> : '이번 주에 남은 일정이 없습니다.'}</p>
+    <section aria-label="이번 주 일정 브리핑" className="border-default-separator border-b">
+      {displayState === 'loading' ? <p role="status" className="text-default-secondary-label px-4 py-4 text-sm sm:px-6">이번 주 일정을 불러오는 중입니다.</p> : displayState === 'error' ? <p role="alert" className="text-default-red px-4 py-4 text-sm sm:px-6">이번 주 일정을 불러오지 못했습니다.</p> : <details className="group/briefing">
+        <summary className="briefing-summary flex min-h-16 cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 sm:px-6">
+          <span className="text-default-primary text-[0.65rem] font-bold tracking-[0.16em] uppercase">This week</span>
+          <span className="text-default-label text-sm font-semibold">이번 주 {summary.week.length}개 일정</span>
+          <span className="text-default-secondary-label min-w-0 flex-1 truncate text-sm">{current.ongoing.length ? `지금 진행 중 · ${current.ongoing[0].title ?? '제목 없는 일정'}` : summary.next ? `다음 일정 · ${summary.next.title ?? '제목 없는 일정'}` : '이번 주에 남은 일정이 없습니다.'}</span>
+          {overlaps.length > 0 ? <span className="text-default-red text-xs font-semibold">겹침 {overlaps.length}건</span> : null}
+          <span className="text-default-secondary-label text-xs font-semibold"><span className="group-open/briefing:hidden">자세히 보기 ↓</span><span className="hidden group-open/briefing:inline">접기 ↑</span></span>
+        </summary>
+        <div className="border-default-separator border-t px-4 pb-5 pt-4 sm:px-6">
+        <p className="text-default-secondary-label text-xs">{label(summary.start, { month: 'long', day: 'numeric' })} – {label(summary.end - 1, { month: 'long', day: 'numeric' })} · 한국 시간 · 현재 카테고리</p>
         <ul className="mt-4 grid grid-cols-7 gap-1" aria-label="요일별 일정 수">
           {summary.days.map((day) => <li key={day.start} className="bg-default-fill px-1 py-2 text-center text-xs"><span className="block text-default-secondary-label">{label(day.start, { weekday: 'short' })}</span><strong className="mt-1 block">{day.count}개</strong></li>)}
         </ul>
         <div className="border-default-separator mt-5 border-t pt-4">
           <h4 className="text-default-label text-sm font-semibold">지금 진행 중 / 24시간 이내 시작</h4>
-          {current.ongoing.length + current.upcoming.length === 0 ? <p className="text-default-secondary-label mt-2 text-sm">현재 카테고리에 진행 중이거나 24시간 이내 시작하는 일정이 없습니다.</p> : <ul className="mt-2 space-y-2">
+          {current.ongoing.length === 0 ? <p className="text-default-secondary-label mt-2 text-sm">지금 진행 중인 일정이 없습니다.</p> : <ul className="mt-2 space-y-2">
             {current.ongoing.map((event) => <li key={event.id} className="text-default-label text-sm"><strong>진행 중</strong> · {event.title ?? '제목 없는 일정'} · {Math.ceil((eventTime(event.dtEnd, event.tzid)! - now.getTime()) / 60_000)}분 후 종료{event.articleId ? <> · <Link className="underline" href={`/articles/${encodeURIComponent(event.articleId)}`}>상세 보기</Link></> : null}</li>)}
-            {current.upcoming.map((event) => <li key={event.id} className="text-default-label text-sm"><strong>곧 시작</strong> · {event.title ?? '제목 없는 일정'} · {Math.ceil((eventTime(event.dtStart, event.tzid)! - now.getTime()) / 60_000)}분 후 시작{event.articleId ? <> · <Link className="underline" href={`/articles/${encodeURIComponent(event.articleId)}`}>상세 보기</Link></> : null}</li>)}
           </ul>}
         </div>
         <div className="border-default-separator mt-5 border-t pt-4">
@@ -78,6 +81,7 @@ export function ScheduleInsights({ categoryId, visibleEvents, visibleStart, visi
               const location = formatEventLocation(event.location, event.locationDetail);
               return <article key={event.id} className="border-default-separator bg-default-surface min-w-0 border p-4">
                 <h5 className="text-default-label break-words text-sm font-semibold">{event.title ?? '제목 없는 일정'}</h5>
+                <p className="text-default-primary mt-1 text-xs font-semibold">{Math.ceil((start - now.getTime()) / 60_000)}분 후 시작</p>
                 <p className="text-default-secondary-label mt-2 text-sm">{label(start, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{end !== null && end > start ? ` – ${label(end, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ' · 종료 시간 미정'}</p>
                 <p className="text-default-secondary-label mt-1 break-words text-sm">장소: {location || '미정'}</p>
                 <p className="text-default-secondary-label mt-1 text-xs">상태: {event.statusDescription || (event.status === 'TENTATIVE' ? '예정' : event.status === 'CONFIRMED' ? '확정' : '미정')}</p>
@@ -86,18 +90,19 @@ export function ScheduleInsights({ categoryId, visibleEvents, visibleStart, visi
             })}
           </div>}
         </div>
-        <div className="border-default-separator mt-5 border-t pt-4">
+        {overlaps.length > 0 ? <div className="border-default-separator mt-5 border-t pt-4">
           <h4 className="text-default-label text-sm font-semibold">시간이 겹치는 일정</h4>
           <p className="text-default-secondary-label mt-1 text-xs">현재 카테고리 · 조회 범위 {label(range.start, { year: 'numeric', month: 'numeric', day: 'numeric' })} – {label(range.end - 1, { year: 'numeric', month: 'numeric', day: 'numeric' })} · 한국 시간</p>
-          {overlaps.length === 0 ? <p className="text-default-secondary-label mt-2 text-sm">조회 범위에 확인된 겹침이 없습니다.</p> : <ul className="mt-3 space-y-2">
+          <ul className="mt-3 space-y-2">
             {overlaps.map(({ first, second }) => <li key={`${first.id}:${second.id}`} className="border-default-separator border p-3 text-sm">
               {[first, second].map((event) => <div key={event.id} className="text-default-label break-words py-1"><span className="text-default-secondary-label">{label(eventTime(event.dtStart, event.tzid)!, { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> · {event.articleId ? <Link className="underline" href={`/articles/${encodeURIComponent(event.articleId)}`}>{event.title ?? '제목 없는 일정'}</Link> : event.title ?? '제목 없는 일정'}</div>)}
             </li>)}
-          </ul>}
+          </ul>
           <p className="text-default-tertiary-label mt-2 text-xs">종료 시간이 없거나 잘못된 일정은 비교하지 않습니다.</p>
-        </div>
+        </div> : null}
         <p className="text-default-tertiary-label mt-3 text-xs">취소·반복 일정과 한국 이외 시간대 일정은 제외됩니다.</p>
-      </>}
+        </div>
+      </details>}
     </section>
   );
 }

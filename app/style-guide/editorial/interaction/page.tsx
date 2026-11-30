@@ -1,6 +1,7 @@
 import { Bell, CheckCheck, Heart } from 'lucide-react';
 
 import editorial from '../editorial.module.css';
+import { ControlSamples } from '../_components/control-samples';
 
 const line = { borderColor: 'var(--editorial-line)' };
 const softLine = { borderColor: 'var(--editorial-line-soft)' };
@@ -32,6 +33,8 @@ export default function EditorialInteractionPage() {
           게시글과 댓글의 반응, 사용자의 활동 알림을 하나의 Editorial 규칙으로 묶습니다. 행동은 짧고 명확하게, 상태는 색상과 아이콘을 함께 사용해 전달합니다.
         </p>
       </header>
+
+      <ControlSamples />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Sample name="Vote button" description="좋아요 안내 문구를 별도로 노출하지 않고, 하트와 숫자만으로 반응 상태를 표현합니다.">
