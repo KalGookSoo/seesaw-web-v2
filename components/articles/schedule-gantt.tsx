@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as Popover from '@radix-ui/react-popover';
+import { formatEventLocation } from '@/lib/event-location';
 import { ScheduleGantt } from '@/lib/schedule-gantt';
 import { dateKey } from '@/lib/schedule-calendar';
 import { eventTime } from '@/lib/schedule-insights';
@@ -10,6 +12,27 @@ import type { VEventResponse } from '@/types/event';
 const format = (time: number) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(time);
 
 type Props = Readonly<{ days: Date[]; events: readonly VEventResponse[]; loading: boolean; period: 'day' | 'week'; onPeriodChange: (period: 'day' | 'week') => void }>;
+
+
+function EventPreview({ event, details, left, width }: Readonly<{ event: VEventResponse; details: string; left: number; width: number }>) {
+  const [open, setOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClose = () => { if (closeTimer.current !== null) clearTimeout(closeTimer.current); };
+  const closeLater = () => { cancelClose(); closeTimer.current = setTimeout(() => setOpen(false), 180); };
+  useEffect(() => () => cancelClose(), []);
+  const location = formatEventLocation(event.location, event.locationDetail);
+  return <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Trigger asChild>
+      <button type="button" aria-label={`${event.title ?? '제목 없는 일정'} 미리보기`} onPointerEnter={(e) => { if (e.pointerType === 'mouse') { cancelClose(); setOpen(true); } }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeLater(); }} className="absolute top-2 z-20 h-11 min-w-11 -translate-x-1/2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-default-label" style={{ left: `clamp(1.375rem, ${left + width / 2}%, calc(100% - 1.375rem))`, width: `${width}%` }} />
+    </Popover.Trigger>
+    <Popover.Portal><Popover.Content sideOffset={8} collisionPadding={12} onOpenAutoFocus={(e) => e.preventDefault()} onPointerEnter={cancelClose} onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeLater(); }} className="z-50 w-72 max-w-[calc(100vw-2rem)] border border-default-separator bg-default-surface p-4 text-default-label shadow-lg">
+      <p className="break-words font-semibold">{event.title ?? '제목 없는 일정'}</p>
+      <p className="mt-2 text-sm text-default-secondary-label">{details}</p>
+      {location ? <p className="mt-2 break-words text-sm text-default-secondary-label">{location}</p> : null}
+      {event.articleId ? <Link className="mt-3 inline-block min-h-11 py-3 text-sm font-semibold text-default-primary underline" href={`/articles/${encodeURIComponent(event.articleId)}`}>일정 상세 보기 ↗</Link> : null}
+    </Popover.Content></Popover.Portal>
+  </Popover.Root>;
+}
 
 export function ScheduleGanttView({ days, events, loading, period, onPeriodChange }: Props) {
   const [now, setNow] = useState(() => Date.now());
@@ -46,6 +69,7 @@ export function ScheduleGanttView({ days, events, loading, period, onPeriodChang
                 {ticks.filter((tick) => tick.position < 100).map((tick, i) => <span key={i} aria-hidden="true" className="absolute inset-y-0 border-l border-default-separator/50" style={{ left: `${tick.position}%` }} />)}
                 {nowPosition !== null ? <span aria-hidden="true" className="absolute inset-y-0 z-10 border-l-2 border-default-primary" style={{ left: `${nowPosition}%` }} /> : null}
                 <span aria-hidden="true" className={`absolute top-5 h-6 bg-default-primary ${end === null ? 'w-2 rounded-full' : 'min-w-1'}`} style={{ left: `${left}%`, ...(end === null ? {} : { width: `${width}%` }) }} />
+                <EventPreview event={event} details={details} left={left} width={width} />
                 {continuesBefore ? <span className="absolute left-0 top-5 text-xs text-white" aria-hidden="true">◀</span> : null}{continuesAfter ? <span className="absolute right-0 top-5 text-xs text-white" aria-hidden="true">▶</span> : null}
               </div>
             </div>;

@@ -251,11 +251,13 @@ export function ScheduleCalendar({ categoryId, query }: ScheduleCalendarProps) {
           </div> : view === 'week' ? <div className="grid grid-cols-7 border-b border-default-separator" aria-label="주간 날짜 선택">
             {days.map((day) => {
               const key = dateKey(day);
-              const count = (eventsByDay.get(key) ?? []).length;
-              return <button key={key} type="button" aria-label={`${key} 일정 ${count}개`} aria-pressed={selectedDay === key} onClick={() => selectDay(day)} className={`min-h-20 min-w-0 border-r border-default-separator px-1 py-3 text-center transition last:border-r-0 ${selectedDay === key ? 'bg-default-primary-soft text-default-label' : 'text-default-secondary-label hover:bg-default-fill'}`}>
+              const dayEvents = eventsByDay.get(key) ?? [];
+              const count = dayEvents.length;
+              return <button key={key} type="button" aria-label={`${key} 일정 ${count}개${count ? `: ${dayEvents.map((event) => event.title ?? '제목 없는 일정').join(', ')}` : ''}`} aria-pressed={selectedDay === key} onClick={() => selectDay(day)} className={`min-h-20 min-w-0 border-r border-default-separator px-1 py-3 text-center transition last:border-r-0 ${selectedDay === key ? 'bg-default-primary-soft text-default-label' : 'text-default-secondary-label hover:bg-default-fill'}`}>
                 <span className="block text-xs">{['일', '월', '화', '수', '목', '금', '토'][day.getDay()]}</span>
                 <span className="mt-1 block text-lg font-semibold tabular-nums">{day.getDate()}</span>
                 <span className="mt-1 block text-xs">{loading ? '…' : `${count}개`}</span>
+                {dayEvents.length ? <span aria-hidden="true" className="mt-2 block space-y-1 text-left">{dayEvents.slice(0, 2).map((event) => <span key={event.id} className="block truncate border-l-2 border-default-primary bg-default-fill px-1 py-1 text-xs text-default-label">{formatTime(event.dtStart)} · {event.title ?? '제목 없는 일정'}</span>)}{count > 2 ? <span className="block px-1 text-xs">+{count - 2}개 더</span> : null}</span> : null}
               </button>;
             })}
           </div> : null}
