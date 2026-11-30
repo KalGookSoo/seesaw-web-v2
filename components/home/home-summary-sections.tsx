@@ -17,6 +17,12 @@ import {
   toAttachmentUrl
 } from '@/lib/home-summary';
 import { LoadingImage } from '@/components/ui/loading-image';
+import { EventPreview } from '@/components/articles/event-preview';
+import { ScheduleStatusLegendItem } from '@/components/articles/schedule-status-legend-item';
+import { calendarRange, dateKey, groupEventsByDay, monthDays } from '@/lib/schedule-calendar';
+import { eventTime } from '@/lib/schedule-insights';
+import { scheduleStatus, scheduleStatusStyles } from '@/lib/schedule-status';
+import { formatEventLocation } from '@/lib/event-location';
 import editorial from '@/app/style-guide/editorial/editorial.module.css';
 
 type LoadState<T> =
@@ -107,9 +113,8 @@ function getScheduleRange(
     return { start: now, end, label: '앞으로 30일' };
   }
 
-  const start = new Date(month.getFullYear(), month.getMonth(), 1, 0, 0, 0, 0);
-  const end = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
-  const label = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long' }).format(start);
+  const { start, end } = calendarRange(monthDays(month));
+  const label = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long' }).format(month);
   return { start, end, label };
 }
 
@@ -315,6 +320,15 @@ function ScheduleCategorySection({
   category: CategoryResponse;
 }>) {
   const [view, setView] = useState<ScheduleView>('upcoming');
+  const [now, setNow] = useState(() => Date.now());
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    const refresh = () => setNow(Date.now());
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const scheduleRange = useMemo(() => getScheduleRange(view, month), [month, view]);
   const [state, setState] = useState<LoadState<readonly VEventResponse[]>>({
@@ -326,6 +340,7 @@ function ScheduleCategorySection({
   useEffect(() => {
     const controller = new AbortController();
 
+    setState({ status: 'loading', data: null, message: null });
     fetchMonthlyEvents(category.id, scheduleRange.start, scheduleRange.end, {
       signal: controller.signal
     })
@@ -345,7 +360,7 @@ function ScheduleCategorySection({
       });
 
     return () => controller.abort();
-  }, [category.id, scheduleRange.end, scheduleRange.start]);
+  }, [category.id, scheduleRange.end, scheduleRange.start, retry]);
 
   return (
     <section
@@ -354,14 +369,17 @@ function ScheduleCategorySection({
     >
       <SectionHeader category={category} suffix={scheduleRange.label} />
       <ScheduleViewTabs value={view} onChange={setView} />
+      <div className="border-default-separator text-default-secondary-label flex flex-wrap gap-x-4 gap-y-2 border-b py-3 text-xs" aria-label="일정 시간 상태 범례">
+        {(['ended', 'ongoing', 'soon', 'upcoming'] as const).map((status) => <ScheduleStatusLegendItem key={status} status={status} />)}
+      </div>
       {view === 'monthly' ? <MonthlyMonthNavigator month={month} onChange={setMonth} /> : null}
       <div className="mt-4">
         {state.status === 'loading' ? <Spinner /> : null}
         {state.status === 'error' ? (
-          <EmptyState message={state.message} />
+          <div><EmptyState message={state.message} /><button type="button" onClick={() => setRetry((value) => value + 1)} className="text-default-primary mt-3 text-sm font-semibold underline underline-offset-4">다시 시도</button></div>
         ) : null}
-        {state.status === 'success' && view === 'upcoming' ? <UpcomingScheduleList events={state.data} /> : null}
-        {state.status === 'success' && view === 'monthly' ? <MonthlyDotCalendar events={state.data} month={scheduleRange.start} /> : null}
+        {state.status === 'success' && view === 'upcoming' ? <UpcomingScheduleList events={state.data} now={now} /> : null}
+        {state.status === 'success' && view === 'monthly' ? <MonthlyDotCalendar events={state.data} month={month} now={now} /> : null}
       </div>
     </section>
   );
@@ -429,133 +447,62 @@ function MonthlyMonthNavigator({
   );
 }
 
-function UpcomingScheduleList({ events }: Readonly<{ events: readonly VEventResponse[] }>) {
-  const upcomingEvents = events
-    .filter((event) => event.status !== 'CANCELLED')
-    .filter((event) => event.dtStart)
-    .sort((left, right) => new Date(left.dtStart ?? 0).getTime() - new Date(right.dtStart ?? 0).getTime())
-    .slice(0, 4);
-
-  if (upcomingEvents.length === 0) {
-    return <EmptyState message="다가오는 일정이 없습니다." />;
-  }
-
-  const [featuredEvent, ...otherEvents] = upcomingEvents;
-  const featuredStart = featuredEvent.dtStart ? new Date(featuredEvent.dtStart) : null;
-
+function ScheduleSummaryRow({ event, now }: Readonly<{ event: VEventResponse; now: number }>) {
+  const status = scheduleStatus(event, now);
+  const statusStyle = scheduleStatusStyles[status];
+  const location = formatEventLocation(event.location, event.locationDetail);
   return (
-    <div className={`grid gap-px border border-default-separator bg-default-separator ${otherEvents.length > 0 ? 'sm:grid-cols-[1.05fr_1fr]' : ''}`}>
-      <Link
-        href={featuredEvent.articleId ? `/articles/${featuredEvent.articleId}` : '#'}
-        className="group bg-default-surface text-default-label flex min-h-56 flex-col justify-between p-5 transition-colors hover:bg-default-fill sm:p-6"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <span className="text-default-primary text-[0.65rem] font-bold tracking-[0.18em] uppercase">다음 일정</span>
-          <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-1" />
-        </div>
-        <div className="mt-12">
-          <time className="block text-4xl font-bold tracking-tight sm:text-5xl">
-            {featuredStart ? featuredStart.getDate() : '--'}
-          </time>
-          <p className="text-default-secondary-label mt-1 text-xs tracking-[0.16em] uppercase">
-            {featuredStart ? new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', weekday: 'short' }).format(featuredStart) : '일정 미정'}
-          </p>
-          <h3 className="mt-5 line-clamp-2 text-xl font-bold tracking-tight text-balance">
-            {featuredEvent.title || '제목 없는 일정'}
-          </h3>
-          <p className="text-default-secondary-label mt-2 line-clamp-1 text-sm">
-            {[formatDateTime(featuredEvent.dtStart), featuredEvent.location].filter(Boolean).join(' · ') || '상세 정보 보기'}
-          </p>
-        </div>
-      </Link>
-      {otherEvents.length > 0 ? (
-        <div className="divide-default-separator bg-default-surface divide-y">
-          {otherEvents.map((event) => {
-            const start = event.dtStart ? new Date(event.dtStart) : null;
-            const dateLabel = start
-              ? new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric', weekday: 'short' }).format(start)
-              : '일정 미정';
-
-            return (
-              <Link
-                key={event.id}
-                href={event.articleId ? `/articles/${event.articleId}` : '#'}
-                className="group grid gap-2 px-4 py-4 transition hover:bg-default-fill sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-3"
-              >
-                <time className="text-default-secondary-label text-xs font-semibold tracking-wide uppercase">{dateLabel}</time>
-                <span className="min-w-0">
-                  <span className="text-default-label block truncate text-sm font-semibold group-hover:text-default-primary">{event.title || '제목 없는 일정'}</span>
-                  <span className="text-default-tertiary-label mt-1 block truncate text-xs">{[formatDateTime(event.dtStart), event.location].filter(Boolean).join(' · ') || '상세 정보 보기'}</span>
-                </span>
-                <ArrowRight className="text-default-tertiary-label hidden size-4 shrink-0 transition-transform group-hover:translate-x-1 sm:block" />
-              </Link>
-            );
-          })}
-        </div>
-      ) : null}
-    </div>
+    <EventPreview event={event} now={now}>
+      <button type="button" style={{ borderLeftColor: statusStyle.color }} className="border-default-separator bg-default-surface hover:bg-default-fill focus-visible:outline-default-primary grid w-full gap-2 border-b border-l-4 px-4 py-4 text-left transition-colors last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+        <time className="text-default-secondary-label text-xs font-semibold" dateTime={event.dtStart ?? undefined}>{formatDateTime(event.dtStart) || '시간 미정'}</time>
+        <span className="min-w-0"><span className="text-default-label block truncate text-sm font-semibold">{event.title || '제목 없는 일정'}</span>{location ? <span className="text-default-tertiary-label mt-1 block truncate text-xs">{location}</span> : null}</span>
+        <span className="text-default-secondary-label text-xs font-semibold">{statusStyle.label}</span>
+      </button>
+    </EventPreview>
   );
 }
 
-function calendarDateKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+function UpcomingScheduleList({ events, now }: Readonly<{ events: readonly VEventResponse[]; now: number }>) {
+  const upcomingEvents = events
+    .filter((event) => ['ongoing', 'soon', 'upcoming'].includes(scheduleStatus(event, now)))
+    .sort((left, right) => (eventTime(left.dtStart, left.tzid) ?? Infinity) - (eventTime(right.dtStart, right.tzid) ?? Infinity))
+    .slice(0, 4);
+
+  if (!upcomingEvents.length) return <EmptyState message="다가오는 일정이 없습니다." />;
+  return <div className="border-default-separator border">{upcomingEvents.map((event) => <ScheduleSummaryRow key={event.id} event={event} now={now} />)}</div>;
 }
 
-function getCalendarDays(month: Date): Date[] {
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
-  firstDay.setDate(firstDay.getDate() - firstDay.getDay());
-  return Array.from({ length: 42 }, (_, index) => {
-    const date = new Date(firstDay);
-    date.setDate(firstDay.getDate() + index);
-    return date;
-  });
-}
+function MonthlyDotCalendar({ events, month, now }: Readonly<{ events: readonly VEventResponse[]; month: Date; now: number }>) {
+  const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
+  const days = useMemo(() => monthDays(month), [month]);
+  const eventsByDay = useMemo(() => groupEventsByDay(days, events), [days, events]);
+  const selectedEvents = eventsByDay.get(selectedDay) ?? [];
+  const selectedDate = new Date(`${selectedDay}T00:00:00`);
 
-function MonthlyDotCalendar({
-  events,
-  month
-}: Readonly<{ events: readonly VEventResponse[]; month: Date }>) {
-  const days = getCalendarDays(month);
-  const eventDays = new Map<string, number>();
-  events
-    .filter((event) => event.status !== 'CANCELLED' && event.dtStart)
-    .forEach((event) => {
-      const key = calendarDateKey(new Date(event.dtStart ?? 0));
-      eventDays.set(key, (eventDays.get(key) ?? 0) + 1);
-    });
+  useEffect(() => {
+    const today = new Date();
+    setSelectedDay(dateKey(today.getFullYear() === month.getFullYear() && today.getMonth() === month.getMonth() ? today : new Date(month.getFullYear(), month.getMonth(), 1)));
+  }, [month]);
 
   return (
-    <div className="border-default-separator border-t">
-      <div className="grid grid-cols-7 border-l border-default-separator text-center text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
-        {['일', '월', '화', '수', '목', '금', '토'].map((day, index) => (
-          <span key={day} className={`border-r border-b border-default-separator py-2 ${index === 0 ? 'text-default-danger' : index === 6 ? 'text-default-secondary' : 'text-default-tertiary-label'}`}>
-            {day}
-          </span>
-        ))}
+    <div>
+      <div className="grid grid-cols-7 border-t border-l border-default-separator text-center text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
+        {['일', '월', '화', '수', '목', '금', '토'].map((day, index) => <span key={day} className={`border-r border-b border-default-separator py-2 ${index === 0 ? 'text-default-danger' : index === 6 ? 'text-default-secondary' : 'text-default-tertiary-label'}`}>{day}</span>)}
       </div>
       <div className="grid grid-cols-7 border-l border-default-separator">
         {days.map((day) => {
-          const eventCount = eventDays.get(calendarDateKey(day)) ?? 0;
+          const key = dateKey(day);
+          const count = eventsByDay.get(key)?.length ?? 0;
           const currentMonth = day.getMonth() === month.getMonth();
-          const today = new Date();
-          const isToday = calendarDateKey(day) === calendarDateKey(today);
-          const weekendClass = day.getDay() === 0 ? 'text-default-danger' : day.getDay() === 6 ? 'text-default-secondary' : 'text-default-label';
-
-          return (
-            <div
-              key={calendarDateKey(day)}
-              className={`flex min-h-12 flex-col items-center justify-center gap-1 border-r border-b border-default-separator p-1.5 sm:min-h-14 ${currentMonth ? 'bg-default-surface' : 'bg-default-fill/35'}`}
-              aria-label={`${day.getMonth() + 1}월 ${day.getDate()}일${eventCount > 0 ? ` 일정 ${eventCount}건` : ''}`}
-            >
-              <span className={`flex size-6 items-center justify-center text-xs ${currentMonth ? weekendClass : 'text-default-tertiary-label'} ${isToday ? 'bg-default-label text-default-surface font-bold' : ''}`}>
-                {day.getDate()}
-              </span>
-              <span className={`size-1.5 ${eventCount > 0 && currentMonth ? 'bg-default-primary' : 'bg-transparent'}`} aria-hidden="true" />
-            </div>
-          );
+          return <button key={key} type="button" aria-pressed={key === selectedDay} aria-label={`${key} 일정 ${count}개`} onClick={() => setSelectedDay(key)} className={`flex min-h-12 flex-col items-center justify-center gap-1 border-r border-b border-default-separator p-1.5 text-xs transition-colors hover:bg-default-fill focus-visible:outline-default-primary focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:min-h-14 ${key === selectedDay ? 'bg-default-primary-soft text-default-label font-bold' : currentMonth ? 'bg-default-surface text-default-label' : 'bg-default-fill/35 text-default-tertiary-label'}`}>
+            <span>{day.getDate()}</span><span className={`size-1.5 ${count ? 'bg-default-primary' : 'bg-transparent'}`} aria-hidden="true" />
+          </button>;
         })}
       </div>
-      {eventDays.size === 0 ? <p className="text-default-tertiary-label pt-3 text-xs">표시할 일정이 없습니다.</p> : null}
+      <div className="border-default-separator bg-default-surface border-x border-b">
+        <h3 className="text-default-label border-default-separator border-b px-4 py-3 text-sm font-bold">{new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }).format(selectedDate)} · 일정 {selectedEvents.length}개</h3>
+        {selectedEvents.length ? selectedEvents.map((event) => <ScheduleSummaryRow key={event.id} event={event} now={now} />) : <p className="text-default-tertiary-label px-4 py-6 text-center text-sm">선택한 날짜에 일정이 없습니다.</p>}
+      </div>
     </div>
   );
 }
