@@ -8,7 +8,8 @@ export type NotificationType =
   | 'ARTICLE_UPDATED'
   | 'ARTICLE_DELETED'
   | 'SCHEDULE_UPDATED'
-  | 'SCHEDULE_REMINDER';
+  | 'SCHEDULE_REMINDER'
+  | 'LIKED';
 
 export type NotificationTargetType =
   | 'ARTICLE'

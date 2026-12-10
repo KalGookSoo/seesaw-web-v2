@@ -26,7 +26,8 @@ const notificationDescriptions: Readonly<Record<NotificationType, string>> = {
   ARTICLE_UPDATED: '관심 있는 게시글이 변경되면 알려드립니다.',
   ARTICLE_DELETED: '관심 있는 게시글이 삭제되면 알려드립니다.',
   SCHEDULE_UPDATED: '일정의 시간·장소·상태가 변경되면 알려드립니다.',
-  SCHEDULE_REMINDER: '다가오는 일정이 있으면 알려드립니다.'
+  SCHEDULE_REMINDER: '다가오는 일정이 있으면 알려드립니다.',
+  LIKED: '내 게시글이나 댓글에 좋아요가 눌리면 알려드립니다.'
 };
 
 type PreferenceState = NotificationPreferenceResponse & Readonly<{ saving?: boolean; error?: string }>;

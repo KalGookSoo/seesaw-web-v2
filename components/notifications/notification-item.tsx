@@ -7,6 +7,7 @@ import {
   FilePlus2,
   FileText,
   Flag,
+  Heart,
   HelpCircle,
   MessageCircle,
   Pencil,
@@ -27,7 +28,8 @@ const notificationIcons: Readonly<Record<NotificationResponse['type'], ReactNode
   ARTICLE_UPDATED: <Pencil aria-hidden className="size-4" />,
   ARTICLE_DELETED: <Trash2 aria-hidden className="size-4" />,
   SCHEDULE_UPDATED: <CalendarClock aria-hidden className="size-4" />,
-  SCHEDULE_REMINDER: <Bell aria-hidden className="size-4" />
+  SCHEDULE_REMINDER: <Bell aria-hidden className="size-4" />,
+  LIKED: <Heart aria-hidden className="size-4" />
 };
 
 export function NotificationItem({

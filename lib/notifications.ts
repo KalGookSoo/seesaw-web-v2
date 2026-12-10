@@ -15,12 +15,14 @@ export const notificationTypeLabels: Readonly<Record<NotificationType, string>> 
   ARTICLE_UPDATED: '게시글 변경',
   ARTICLE_DELETED: '게시글 삭제',
   SCHEDULE_UPDATED: '일정 변경',
-  SCHEDULE_REMINDER: '일정 알림'
+  SCHEDULE_REMINDER: '일정 알림',
+  LIKED: '좋아요'
 };
 
 export const notificationTypes: readonly NotificationType[] = [
   'ARTICLE_CREATED',
   'REPLY_CREATED',
+  'LIKED',
   'REPORT_CREATED',
   'INQUIRY_CREATED',
   'ARTICLE_UPDATED',
