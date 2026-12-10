@@ -3,7 +3,7 @@ import { cache } from 'react';
 import type { SiteResponse } from '@/types/site';
 import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
 
-const SITE_REVALIDATE_SECONDS = 60 * 60 * 24;
+const SITE_REVALIDATE_SECONDS = 60;
 
 export function siteCacheTag(domainName: string): string {
   return `site:${domainName}`;
