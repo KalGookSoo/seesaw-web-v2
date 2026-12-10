@@ -298,7 +298,7 @@ export function ArticleManagementActions({
   const [moveOpen, setMoveOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const { user, isAuthenticated } = useAuth();
-  const { canMove, canEdit, canDelete } = contentPermissions(user, isAuthenticated, article.createdBy, isSchedule);
+  const { canMove, canEdit, canDelete } = contentPermissions(user, isAuthenticated, article.createdBy);
 
   if (!isAuthenticated) {
     return null;
