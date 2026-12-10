@@ -128,6 +128,11 @@ function buildListHref(
     params.set('categoryId', fallbackCategoryId);
   }
 
+  // 카테고리를 알 수 없으면 목록 페이지가 404이므로 홈으로 보낸다.
+  if (!params.has('categoryId')) {
+    return '/';
+  }
+
   return `/articles?${params.toString()}`;
 }
 
@@ -209,7 +214,7 @@ function ArticleDetailError({
   };
 
   return (
-    <main className={`${styles.page} text-default-label flex min-h-[60vh] items-center px-4 py-12 sm:px-6`}>
+    <main className={`${styles.page} text-default-label flex min-h-full items-center px-4 py-12 sm:px-6`}>
       <section
         className={`${panelClassName} mx-auto w-full max-w-xl p-7 sm:p-9`}
       >
