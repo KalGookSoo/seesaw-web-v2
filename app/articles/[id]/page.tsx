@@ -26,6 +26,7 @@ import {
   ArticleManagementActions,
   ArticleReplies
 } from '@/components/articles/article-detail-actions';
+import { ArticleListLink } from '@/components/articles/article-list-link';
 import { ArticleViewer } from '@/components/articles/article-viewer';
 import { AttachmentList } from '@/components/attachments/attachment-list';
 import { VoteButton } from '@/components/vote/vote-button';
@@ -128,11 +129,6 @@ function buildListHref(
     params.set('categoryId', fallbackCategoryId);
   }
 
-  // 카테고리를 알 수 없으면 목록 페이지가 404이므로 홈으로 보낸다.
-  if (!params.has('categoryId')) {
-    return '/';
-  }
-
   return `/articles?${params.toString()}`;
 }
 
@@ -174,7 +170,7 @@ function ArticleDetailError({
   message,
   status
 }: Readonly<{
-  listHref: string;
+  listHref: string | null;
   message: string;
   status: number;
 }>) {
@@ -244,10 +240,10 @@ function ArticleDetailError({
               로그인
             </a>
           ) : null}
-          <Link className={navigationButtonClassName} href={listHref}>
+          <ArticleListLink className={navigationButtonClassName} href={listHref}>
             <List aria-hidden className="size-4" />
             목록으로
-          </Link>
+          </ArticleListLink>
         </div>
       </section>
     </main>
@@ -335,7 +331,7 @@ export default async function ArticleDetailPage({
   if (result.ok === false) {
     return (
       <ArticleDetailError
-        listHref={fallbackListHref}
+        listHref={search.categoryId ? fallbackListHref : null}
         message={result.message}
         status={result.status}
       />

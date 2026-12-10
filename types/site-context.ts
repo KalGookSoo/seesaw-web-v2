@@ -10,4 +10,5 @@ export type SiteContextModel = Readonly<{
 export type CurrentSiteContextModel = SiteContextModel &
   Readonly<{
     CURRENT_CATEGORY: CategoryResponse | null;
+    LAST_CATEGORY: CategoryResponse | null;
   }>;

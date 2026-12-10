@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useContext, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import type { CurrentSiteContextModel, SiteContextModel } from '@/types/site-context';
@@ -17,12 +17,18 @@ export function SiteContextProvider({
   const searchParams = useSearchParams();
   const categoryId = searchParams.get('categoryId');
   const currentCategory = categoryId ? (siteContext.ALL_CATEGORIES[categoryId] ?? null) : null;
+  // 상세 URL에는 categoryId가 없으므로 마지막으로 머문 카테고리를 기억해 목록 복귀에 쓴다.
+  const [lastCategory, setLastCategory] = useState<CurrentSiteContextModel['LAST_CATEGORY']>(null);
+  if (currentCategory && currentCategory !== lastCategory) {
+    setLastCategory(currentCategory);
+  }
   const value = useMemo<CurrentSiteContextModel>(
     () => ({
       ...siteContext,
-      CURRENT_CATEGORY: currentCategory
+      CURRENT_CATEGORY: currentCategory,
+      LAST_CATEGORY: currentCategory ?? lastCategory
     }),
-    [currentCategory, siteContext]
+    [currentCategory, lastCategory, siteContext]
   );
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
