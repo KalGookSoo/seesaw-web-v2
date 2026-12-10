@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 import type { VEventResponse } from '@/types/event';
-import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
+import { authorizedFetch } from '@/lib/api-fetch';
 import { currentAndUpcoming, eventTime, insightRange, overlappingEvents, seoulDateTime, weekSummary } from '@/lib/schedule-insights';
 import { formatEventLocation } from '@/lib/event-location';
 
@@ -39,7 +39,7 @@ export function ScheduleInsights({ categoryId, visibleEvents, visibleStart, visi
     const controller = new AbortController();
     const params = new URLSearchParams({ categoryId, start: seoulDateTime(range.start), end: seoulDateTime(range.end) });
     setState('loading');
-    fetch(`${APPLICATION_API_BASE_URL}/events?${params}`, { signal: controller.signal, headers: { Accept: 'application/json' } })
+    authorizedFetch(`/api/events?${params}`, { signal: controller.signal, headers: { Accept: 'application/json' } })
       .then((response) => { if (!response.ok) throw new Error('일정을 불러오지 못했습니다.'); return response.json() as Promise<VEventResponse[]>; })
       .then((data) => { if (!controller.signal.aborted) { setEvents(data); setState('success'); } })
       .catch(() => { if (!controller.signal.aborted) setState('error'); });

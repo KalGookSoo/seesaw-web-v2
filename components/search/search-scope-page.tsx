@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { decode } from 'entities';
 
-import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
+import { serverApiFetch } from '@/lib/server-api-fetch';
 import { SearchEmptyState, SearchErrorState } from '@/components/search/search-empty-state';
 import { SearchHighlight } from '@/components/search/search-highlight';
 import { SearchPagination } from '@/components/search/search-pagination';
@@ -27,7 +27,7 @@ function toPlainText(value: string | null | undefined): string {
 async function fetchSearch(siteId: string, keyword: string, page: number): Promise<SearchResponse | null> {
   try {
     const query = new URLSearchParams({ siteId, keyword, page: String(page - 1), limit: String(PAGE_SIZE) });
-    const response = await fetch(`${APPLICATION_API_BASE_URL}/search?${query.toString()}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const response = await serverApiFetch(`/search?${query.toString()}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
     return response.ok ? (await response.json() as SearchResponse) : null;
   } catch {
     return null;

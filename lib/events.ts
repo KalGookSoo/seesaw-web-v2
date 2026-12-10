@@ -1,11 +1,9 @@
 import type {
   CreateEventRequest,
   EventStatus,
-  UpdateEventRequest,
-  VEventResponse
+  UpdateEventRequest
 } from '@/types/event';
 import { authorizedFetch } from '@/lib/api-fetch';
-import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
 
 export type EventMutationResult =
   | Readonly<{ ok: true }>
@@ -39,24 +37,6 @@ async function toMutationResult(response: Response): Promise<EventMutationResult
     status: response.status,
     message: typeof body?.message === 'string' ? body.message : '일정을 저장하지 못했습니다.'
   };
-}
-
-export async function fetchEventsByCategory(categoryId: string): Promise<VEventResponse[]> {
-  const response = await fetch(`${APPLICATION_API_BASE_URL}/events?categoryId=${encodeURIComponent(categoryId)}`, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store'
-  });
-  if (!response.ok) throw new Error('일정 정보를 조회하지 못했습니다.');
-  return response.json();
-}
-
-export async function fetchEvent(id: string): Promise<VEventResponse> {
-  const response = await fetch(`${APPLICATION_API_BASE_URL}/events/${encodeURIComponent(id)}`, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store'
-  });
-  if (!response.ok) throw new Error('일정 정보를 조회하지 못했습니다.');
-  return response.json();
 }
 
 export async function createEvent(command: CreateEventRequest): Promise<EventMutationResult> {

@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 
 import type { CategoryResponse } from '@/types/category';
 import { APPLICATION_NAME } from '@/lib/application-constants';
-import { fetchArticleDetail } from '@/lib/articles';
-import { fetchEventsByCategory } from '@/lib/events';
+import { fetchArticleDetail } from '@/lib/articles-server';
+import { fetchEventsByCategory } from '@/lib/events-server';
 import { ArticleEditPageContent } from '@/components/articles/article-edit-page-content';
 import { ScheduleEditPageContent } from '@/components/articles/schedule-edit-page-content';
 import { getSiteContext } from '@/lib/site';

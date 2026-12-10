@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { decode } from 'entities';
 
-import { APPLICATION_API_BASE_URL, APPLICATION_NAME } from '@/lib/application-constants';
+import { APPLICATION_NAME } from '@/lib/application-constants';
+import { serverApiFetch } from '@/lib/server-api-fetch';
 import { getSiteContext } from '@/lib/site';
 import { SearchEmptyState, SearchErrorState } from '@/components/search/search-empty-state';
 import { SearchHighlight } from '@/components/search/search-highlight';
@@ -43,7 +44,7 @@ function buildSearchHref(keyword: string, type?: SearchType, page = 0): string {
 async function search(siteId: string, keyword: string, page: number): Promise<SearchResponse | null> {
   try {
     const params = new URLSearchParams({ siteId, keyword, page: String(page), limit: String(PAGE_SIZE) });
-    const response = await fetch(`${APPLICATION_API_BASE_URL}/search?${params.toString()}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const response = await serverApiFetch(`/search?${params.toString()}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
     if (!response.ok) return null;
     return response.json() as Promise<SearchResponse>;
   } catch {

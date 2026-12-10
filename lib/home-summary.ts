@@ -1,6 +1,7 @@
 import type { ArticleResponse } from '@/types/article';
 import type { PagedModel } from '@/types/common';
 import type { VEventResponse } from '@/types/event';
+import { authorizedFetch } from '@/lib/api-fetch';
 import { APPLICATION_API_BASE_URL } from '@/lib/application-constants';
 
 type FetchOptions = Readonly<{
@@ -31,8 +32,8 @@ export async function fetchRecentArticles(
     sort: 'article.createdDate,desc'
   });
 
-  const response = await fetch(
-    `${APPLICATION_API_BASE_URL}/articles?${params.toString()}`,
+  const response = await authorizedFetch(
+    `/api/articles?${params.toString()}`,
     {
       headers: {
         Accept: 'application/json'
@@ -65,8 +66,8 @@ export async function fetchMonthlyEvents(
     params.set('query', options.query.trim());
   }
 
-  const response = await fetch(
-    `${APPLICATION_API_BASE_URL}/events?${params.toString()}`,
+  const response = await authorizedFetch(
+    `/api/events?${params.toString()}`,
     {
       headers: {
         Accept: 'application/json'

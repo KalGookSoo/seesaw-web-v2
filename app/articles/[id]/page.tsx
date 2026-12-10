@@ -19,9 +19,10 @@ import type {
 } from '@/types/article';
 import type { CategoryResponse } from '@/types/category';
 import { APPLICATION_NAME } from '@/lib/application-constants';
-import { fetchArticleDetail, toArticleDetailHref } from '@/lib/articles';
+import { toArticleDetailHref } from '@/lib/articles';
+import { fetchArticleDetail } from '@/lib/articles-server';
 import { getSiteContext } from '@/lib/site';
-import { fetchEvent } from '@/lib/events';
+import { fetchEvent } from '@/lib/events-server';
 import {
   ArticleManagementActions,
   ArticleReplies

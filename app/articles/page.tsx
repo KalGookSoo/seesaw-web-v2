@@ -7,7 +7,7 @@ import {
   fetchArticles,
   fetchFixedArticles,
   fetchStaticContentArticles
-} from '@/lib/articles';
+} from '@/lib/articles-server';
 import type {
   ArticleViewType,
   ScheduleViewType,
