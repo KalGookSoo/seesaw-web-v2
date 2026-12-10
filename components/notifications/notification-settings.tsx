@@ -16,6 +16,7 @@ import {
   notificationTypes,
   updateNotificationPreference
 } from '@/lib/notifications';
+import { enableWebPush } from '@/lib/web-push';
 
 const notificationDescriptions: Readonly<Record<NotificationType, string>> = {
   ARTICLE_CREATED: '구독한 게시판에 새로운 글이 올라오면 알려드립니다.',
@@ -101,6 +102,9 @@ export function NotificationSettings() {
     const next = { ...current, [channel]: !current[channel], saving: true, error: undefined };
     setPreferences((all) => ({ ...all, [type]: next }));
     try {
+      if (channel === 'webPushEnabled' && next.webPushEnabled) {
+        await enableWebPush(SITE_CONTEXT.id);
+      }
       const saved = await updateNotificationPreference(SITE_CONTEXT.id, {
         type,
         webPushEnabled: next.webPushEnabled,
