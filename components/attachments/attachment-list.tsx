@@ -127,6 +127,17 @@ function AttachmentPreview({
     );
   }
 
+  if (attachment.mimeType === 'application/pdf') {
+    // 크롬은 sandbox가 걸린 iframe에서 내장 PDF 뷰어를 띄우지 않으므로 PDF는 sandbox 없이 표시한다.
+    return (
+      <iframe
+        className="border-default-separator h-[70vh] w-full border bg-default-surface"
+        src={previewUrl}
+        title={`${name} 미리보기`}
+      />
+    );
+  }
+
   return (
     <iframe
       className="border-default-separator h-[70vh] w-full border bg-default-surface"
