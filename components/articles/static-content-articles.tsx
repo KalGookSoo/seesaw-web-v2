@@ -1,5 +1,5 @@
 import type { ArticleResponse } from '@/types/article';
-import { ArticleViewer } from '@/components/articles/article-viewer';
+import { StaticContentBlocks } from '@/components/articles/static-content-blocks';
 import { ContentContainer } from '@/components/layout/content-container';
 
 type StaticContentArticlesProps = Readonly<{
@@ -24,13 +24,7 @@ export function StaticContentArticles({ articles, categoryName, categoryDescript
       {articles.length === 0 ? (
         <p className="text-default-secondary-label py-16 text-center text-sm">아직 준비 중인 페이지입니다.</p>
       ) : (
-        <div className="divide-default-separator divide-y">
-          {articles.map((article) => (
-            <section key={article.id} aria-label={article.title || undefined} className="py-8 sm:py-10">
-              <ArticleViewer content={article.content ?? ''} />
-            </section>
-          ))}
-        </div>
+        <StaticContentBlocks articles={articles} />
       )}
     </ContentContainer>
   );
