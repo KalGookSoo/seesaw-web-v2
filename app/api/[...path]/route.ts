@@ -23,6 +23,14 @@ function createUpstreamUrl(request: Request, path: string[]): string {
   return `${APPLICATION_API_BASE_URL}/${pathName}${requestUrl.search}`;
 }
 
+// 첨부파일 원본 조회(/api/attachments/{id})는 같은 출처의 미리보기 iframe에서 띄우므로 프레임 삽입을 허용한다.
+// 백엔드는 Spring Security 기본값으로 모든 응답에 X-Frame-Options: DENY를 붙인다.
+const FRAMEABLE_ATTACHMENT_PATH = /^attachments\/[^/]+$/;
+
+function isFrameableAttachment(method: string, path: string[]): boolean {
+  return (method === 'GET' || method === 'HEAD') && FRAMEABLE_ATTACHMENT_PATH.test(path.join('/'));
+}
+
 function createUpstreamHeaders(request: Request, accessToken: string | undefined): Headers {
   const headers = new Headers();
 
@@ -58,6 +66,10 @@ async function proxy(request: Request, path: string[]): Promise<Response> {
       responseHeaders.set(name, value);
     }
   });
+
+  if (isFrameableAttachment(method, path) && responseHeaders.has('x-frame-options')) {
+    responseHeaders.set('x-frame-options', 'SAMEORIGIN');
+  }
 
   for (const cookie of upstreamResponse.headers.getSetCookie()) {
     responseHeaders.append('set-cookie', cookie);
