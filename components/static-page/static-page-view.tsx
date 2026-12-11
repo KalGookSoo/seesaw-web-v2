@@ -1,6 +1,5 @@
 import './static-page.css';
 
-import { StaticPageEnhancer } from '@/components/static-page/static-page-enhancer';
 import { sanitizeStaticPageHtml } from '@/lib/static-page';
 
 type StaticPageViewProps = Readonly<{
@@ -11,5 +10,5 @@ type StaticPageViewProps = Readonly<{
 
 /** 콘솔 블록 편집기로 게시한 정적 페이지 본문을 공통 블록 CSS(ss-blocks v1)로 표시한다. */
 export function StaticPageView({ html, className }: StaticPageViewProps) {
-  return <StaticPageEnhancer className={className ? `ss-page ${className}` : 'ss-page'} html={sanitizeStaticPageHtml(html)} />;
+  return <div className={className ? `ss-page ${className}` : 'ss-page'} dangerouslySetInnerHTML={{ __html: sanitizeStaticPageHtml(html) }} />;
 }
