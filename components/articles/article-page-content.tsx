@@ -24,7 +24,7 @@ import { toArticleHref } from '@/lib/articles';
 import { toAttachmentUrl } from '@/lib/home-summary';
 import { ArticleFeed } from '@/components/articles/article-feed';
 import { SearchFieldDropdown } from '@/components/articles/search-field-dropdown';
-import { MagazineStaticContent } from '@/components/articles/magazine-static-content';
+import { StaticContentArticles } from '@/components/articles/static-content-articles';
 import { LoadingImage } from '@/components/ui/loading-image';
 import { ScheduleCalendar } from '@/components/articles/schedule-calendar';
 import { ContentContainer } from '@/components/layout/content-container';
@@ -505,7 +505,7 @@ export function StaticContentPage({
 }: StaticContentPageProps) {
   return (
     <main className="bg-default-background text-default-label min-h-full">
-      <MagazineStaticContent
+      <StaticContentArticles
         articles={articles}
         categoryDescription={category.description}
         categoryName={category.name}
