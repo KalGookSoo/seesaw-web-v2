@@ -1,9 +1,0 @@
-/* 공통 블록 CSS의 색 변수를 web-v2 editorial 테마(라이트·다크)에 맞춘다. 공통 CSS(static-page.css)는 고치지 않는다. */
-.ss-page.ss-page--editorial {
-  --ss-accent: var(--editorial-primary);
-  --ss-accent-text: var(--editorial-background);
-  --ss-text: var(--editorial-ink);
-  --ss-muted: var(--editorial-ink-muted);
-  --ss-border: var(--editorial-line-soft);
-  --ss-surface: var(--editorial-surface-muted);
-}

@@ -59,8 +59,6 @@ export type CategoryResponse = Readonly<{
   exposed?: boolean | null;
   sequence?: number | null;
   siteId?: string | null;
-  /** STATIC_CONTENT 카테고리에 연결한 정적 페이지 식별자 */
-  staticPageId?: string | null;
   recentArticles?: ArticleResponse[];
   url?: string | null;
   root?: boolean | null;

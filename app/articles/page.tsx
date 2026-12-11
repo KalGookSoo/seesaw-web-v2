@@ -18,8 +18,6 @@ import {
   ArticlePageContent,
   StaticContentPage
 } from '@/components/articles/article-page-content';
-import { PublishedStaticPage } from '@/components/static-page/published-static-page';
-import { fetchCategoryStaticPage } from '@/lib/static-page-server';
 
 type ArticlesPageProps = Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -88,25 +86,6 @@ export async function generateMetadata({ searchParams }: ArticlesPageProps): Pro
   const page = toPage(getSearchParam(params, 'page'));
   if (page > 0) query.set('page', String(page));
   const canonical = `/articles?${query}`;
-  const staticPage = category.type === 'STATIC_CONTENT' && category.staticPageId ? await fetchCategoryStaticPage(categoryId) : null;
-  if (staticPage) {
-    const pageTitle = staticPage.title || title;
-    const pageDescription = staticPage.metaDescription?.trim() || description;
-    return {
-      title: pageTitle,
-      description: pageDescription,
-      robots: category.exposed === false || site.searchEngineExposed === false ? { index: false, follow: true } : undefined,
-      alternates: { canonical },
-      openGraph: {
-        type: 'website',
-        title: pageTitle,
-        description: pageDescription,
-        url: canonical,
-        siteName: site.name ?? undefined,
-        images: staticPage.ogImageUrl ? [staticPage.ogImageUrl] : undefined
-      }
-    };
-  }
   const filtered = Boolean(getSearchParam(params, 'keyWord')?.trim() || getSearchParam(params, 'keyField') === 'createdBy');
   return {
     title: page > 0 ? `${title} - ${page + 1}페이지` : title,
@@ -140,11 +119,6 @@ export default async function ArticlesPage({
     'BOARD';
 
   if (categoryType === 'STATIC_CONTENT') {
-    // 정적 페이지를 연결한 카테고리는 게시본을 표시하고, 연결이 없거나 게시 전이면 기존 게시글 화면을 쓴다.
-    const staticPage = category.staticPageId ? await fetchCategoryStaticPage(categoryId) : null;
-    if (staticPage) {
-      return <PublishedStaticPage page={staticPage} />;
-    }
     const articles = await fetchStaticContentArticles(categoryId);
     return <StaticContentPage articles={articles} category={category} />;
   }
