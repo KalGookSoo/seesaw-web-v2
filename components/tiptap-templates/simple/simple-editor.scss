@@ -227,6 +227,32 @@ body,
   grid-template-columns: minmax(0, 1fr);
 }
 
+.simple-editor-dialog-inline {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.simple-editor-dialog-inline button {
+  flex: none;
+}
+
+.simple-editor-dialog-inline input {
+  min-width: 0;
+}
+
+.simple-editor-map {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid var(--tt-gray-light-300);
+}
+
+.simple-editor-map .ss-map-address {
+  margin: 0;
+  color: var(--tt-gray-light-600);
+  font-size: 0.875rem;
+}
+
 .simple-editor-dialog-error {
   margin: 0;
   color: var(--tt-color-red-dec-1);

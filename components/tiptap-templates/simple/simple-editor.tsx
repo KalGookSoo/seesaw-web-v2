@@ -37,6 +37,7 @@ import {
 import { ImageUploadNode } from "@/components/tiptap-node/image-upload-node/image-upload-node-extension"
 import { HorizontalRule } from "@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
 import { YoutubeVideo, youtubeId } from "@/components/tiptap-node/youtube-node/youtube-node-extension"
+import { MAP_ADDRESS_MAX_LENGTH, NaverMap } from "@/components/tiptap-node/naver-map-node/naver-map-node-extension"
 import "@/components/articles/ss-blocks.css"
 import "@/components/tiptap-node/list-node/list-node.scss"
 import "@/components/tiptap-node/image-node/image-node.scss"
@@ -70,7 +71,7 @@ import {
 import { ArrowLeftIcon } from "@/components/tiptap-icons/arrow-left-icon"
 import { HighlighterIcon } from "@/components/tiptap-icons/highlighter-icon"
 import { LinkIcon } from "@/components/tiptap-icons/link-icon"
-import { Code2, MonitorPlay, MoreHorizontal, Table2, VideoIcon, X } from "lucide-react"
+import { Code2, MapPin, MonitorPlay, MoreHorizontal, Table2, VideoIcon, X } from "lucide-react"
 
 // --- Hooks ---
 import { useIsBreakpoint } from "@/hooks/use-is-breakpoint"
@@ -78,6 +79,7 @@ import { useWindowSize } from "@/hooks/use-window-size"
 import { useCursorVisibility } from "@/hooks/use-cursor-visibility"
 
 // --- Components ---
+import { AddressSearchModal } from "@/components/articles/address-search-modal"
 import { ThemeToggle } from "@/components/tiptap-templates/simple/theme-toggle"
 
 // --- Styles ---
@@ -214,6 +216,7 @@ const MainToolbarContent = ({
   isMobile,
   onVideoClick,
   onYoutubeClick,
+  onMapClick,
   onTableClick,
   onHtmlClick,
   isOverflowOpen,
@@ -227,6 +230,7 @@ const MainToolbarContent = ({
   isMobile: boolean
   onVideoClick: () => void
   onYoutubeClick: () => void
+  onMapClick: () => void
   onTableClick: () => void
   onHtmlClick: () => void
   isOverflowOpen: boolean
@@ -294,6 +298,9 @@ const MainToolbarContent = ({
               </Button>
               <Button aria-label="유튜브 동영상 삽입" showTooltip tooltip="유튜브 동영상 삽입" onClick={onYoutubeClick}>
                 <MonitorPlay className="tiptap-button-icon" />
+              </Button>
+              <Button aria-label="네이버 지도 삽입" showTooltip tooltip="네이버 지도 삽입" onClick={onMapClick}>
+                <MapPin className="tiptap-button-icon" />
               </Button>
               <ImageUploadButton aria-label="이미지 삽입" />
             </div>
@@ -372,6 +379,10 @@ export function SimpleEditor({
   const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false)
   const [youtubeUrl, setYoutubeUrl] = useState("")
   const [youtubeError, setYoutubeError] = useState("")
+  const [mapDialogOpen, setMapDialogOpen] = useState(false)
+  const [addressSearchOpen, setAddressSearchOpen] = useState(false)
+  const [mapName, setMapName] = useState("")
+  const [mapAddress, setMapAddress] = useState("")
   const [isOverflowOpen, setIsOverflowOpen] = useState(false)
 
   const uploadInlineImage = useCallback(
@@ -452,6 +463,7 @@ export function SimpleEditor({
       }),
       InlineVideo,
       YoutubeVideo,
+      NaverMap,
     ],
     content: initialContent,
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getHTML()),
@@ -513,6 +525,26 @@ export function SimpleEditor({
   const closeYoutubeDialog = useCallback(() => {
     insertSelectionRef.current = null
     setYoutubeDialogOpen(false)
+    editor?.commands.focus()
+  }, [editor])
+
+  const insertMap = useCallback(() => {
+    const address = mapAddress.trim()
+    if (!editor || !address) return
+
+    const position = insertSelectionRef.current?.to ?? editor.state.selection.to
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(position, { type: "naverMap", attrs: { address, name: mapName.trim() } })
+      .run()
+    insertSelectionRef.current = null
+    setMapDialogOpen(false)
+  }, [editor, mapAddress, mapName])
+
+  const closeMapDialog = useCallback(() => {
+    insertSelectionRef.current = null
+    setMapDialogOpen(false)
     editor?.commands.focus()
   }, [editor])
 
@@ -630,6 +662,17 @@ export function SimpleEditor({
                   }
                 }
                 setHtmlDialogOpen(true)
+              }}
+              onMapClick={() => {
+                if (editor) {
+                  insertSelectionRef.current = {
+                    from: editor.state.selection.from,
+                    to: editor.state.selection.to,
+                  }
+                }
+                setMapName("")
+                setMapAddress("")
+                setMapDialogOpen(true)
               }}
               isOverflowOpen={isOverflowOpen}
               onOverflowToggle={() => setIsOverflowOpen((open) => !open)}
@@ -753,6 +796,55 @@ export function SimpleEditor({
             </div>
           </div>
         ) : null}
+
+        {mapDialogOpen && !addressSearchOpen ? (
+          <div className="simple-editor-dialog-backdrop" role="presentation">
+            <div className="simple-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="map-dialog-title">
+              <div className="simple-editor-dialog-header">
+                <div>
+                  <p id="map-dialog-title" className="simple-editor-dialog-title">네이버 지도 삽입</p>
+                  <p className="simple-editor-dialog-description">주소를 넣으면 글에서 네이버 지도로 보여요.</p>
+                </div>
+                <button type="button" className="simple-editor-dialog-close" aria-label="네이버 지도 삽입 닫기" onClick={closeMapDialog}>
+                  <X className="size-4" />
+                </button>
+              </div>
+              <div className="simple-editor-dialog-fields simple-editor-dialog-single">
+                <label>
+                  장소 이름 (선택)
+                  <input autoFocus maxLength={100} placeholder="예: 대전역" value={mapName} onChange={(event) => setMapName(event.target.value)} />
+                </label>
+                <label>
+                  주소
+                  <span className="simple-editor-dialog-inline">
+                    <input
+                      maxLength={MAP_ADDRESS_MAX_LENGTH}
+                      placeholder="예: 대전 동구 중앙로 215"
+                      value={mapAddress}
+                      onChange={(event) => setMapAddress(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault()
+                          insertMap()
+                        }
+                      }}
+                    />
+                    <button type="button" className="simple-editor-dialog-secondary" onClick={() => setAddressSearchOpen(true)}>주소 검색</button>
+                  </span>
+                </label>
+              </div>
+              <div className="simple-editor-dialog-actions">
+                <button type="button" className="simple-editor-dialog-secondary" onClick={closeMapDialog}>취소</button>
+                <button type="button" className="simple-editor-dialog-primary" disabled={!mapAddress.trim()} onClick={insertMap}>삽입</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+        <AddressSearchModal
+          open={addressSearchOpen}
+          onClose={() => setAddressSearchOpen(false)}
+          onSelect={(address) => setMapAddress(address)}
+        />
 
         {htmlDialogOpen ? (
           <div className="simple-editor-dialog-backdrop" role="presentation">

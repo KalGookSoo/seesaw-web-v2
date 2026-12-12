@@ -74,3 +74,28 @@
 .textOnly .viewerImageFrame {
   display: none;
 }
+
+/* 지도 블록: ss-blocks.css의 주소·링크 규칙은 .ss-content 안에서만 적용되므로 본문 뷰어에도 같은 모양을 준다. */
+.viewer :global(.ss-map) {
+  --ss-line: color-mix(in srgb, currentColor 20%, transparent);
+  --ss-surface: transparent;
+  --ss-muted: color-mix(in srgb, currentColor 65%, transparent);
+}
+
+.viewer :global(.ss-map-address) {
+  margin: 0;
+  color: var(--ss-muted);
+  font-size: 0.875rem;
+}
+
+.viewer :global(.ss-map-link) {
+  justify-self: start;
+  margin-top: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.375rem;
+  background: #03c75a;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}

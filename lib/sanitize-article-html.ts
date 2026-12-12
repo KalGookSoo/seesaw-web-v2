@@ -43,7 +43,7 @@ const ALLOWED_TAGS = [
 
 const ALLOWED_ATTRIBUTES = {
   '*': ['style'],
-  div: ['data-block', 'data-youtube'],
+  div: ['data-block', 'data-youtube', 'data-address'],
   a: ['href'],
   img: ['src', 'alt'],
   video: ['src', 'controls', 'aria-label'],
@@ -51,8 +51,11 @@ const ALLOWED_ATTRIBUTES = {
   code: ['class']
 };
 
-// 유튜브 동영상 블록(div.ss-video[data-youtube] > a.ss-video-link > img). 서버 ArticleHtmlSanitizer도 허용한다.
+// 유튜브 동영상 블록(div.ss-video[data-youtube] > a.ss-video-link > img)과
+// 지도 블록(div.ss-map[data-address] > strong.ss-map-name, p.ss-map-address, a.ss-map-link).
+// 서버 ArticleHtmlSanitizer도 허용하며, data-* 값은 200자까지만 남긴다.
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const DATA_VALUE_MAX_LENGTH = 200;
 
 const LENGTH = '(?:0|[0-9]{1,3}(?:\\.[0-9]+)?(?:px|pt)|[0-9](?:\\.[0-9]+)?(?:em|rem)|(?:100|[0-9]{1,2})(?:\\.[0-9]+)?%)';
 const COLOR = '(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|rgba?\\([0-9.,%\\s]+\\))';
@@ -94,8 +97,10 @@ export function sanitizeArticleHtml(html: string): string {
     allowedAttributes: ALLOWED_ATTRIBUTES,
     allowedClasses: {
       code: ['language-*'],
-      div: ['ss-block', 'ss-video'],
-      a: ['ss-video-link']
+      div: ['ss-block', 'ss-video', 'ss-map'],
+      strong: ['ss-map-name'],
+      p: ['ss-map-address'],
+      a: ['ss-video-link', 'ss-map-link']
     },
     allowedStyles: ALLOWED_ARTICLE_STYLES,
     allowedSchemes: ['http', 'https'],
@@ -103,11 +108,15 @@ export function sanitizeArticleHtml(html: string): string {
     disallowedTagsMode: 'discard',
     transformTags: {
       div: (tagName, attribs) => {
-        if (attribs['data-youtube'] === undefined || YOUTUBE_ID.test(attribs['data-youtube'])) {
-          return { tagName, attribs };
-        }
-        const { 'data-youtube': _invalid, ...rest } = attribs;
-        return { tagName, attribs: rest };
+        const { 'data-youtube': youtube, 'data-address': address, ...rest } = attribs;
+        return {
+          tagName,
+          attribs: {
+            ...rest,
+            ...(youtube !== undefined && YOUTUBE_ID.test(youtube) ? { 'data-youtube': youtube } : {}),
+            ...(address !== undefined && address.length <= DATA_VALUE_MAX_LENGTH ? { 'data-address': address } : {})
+          }
+        };
       }
     }
   });
