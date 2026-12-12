@@ -36,6 +36,8 @@ import {
 // --- Tiptap Node ---
 import { ImageUploadNode } from "@/components/tiptap-node/image-upload-node/image-upload-node-extension"
 import { HorizontalRule } from "@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
+import { YoutubeVideo, youtubeId } from "@/components/tiptap-node/youtube-node/youtube-node-extension"
+import "@/components/articles/ss-blocks.css"
 import "@/components/tiptap-node/list-node/list-node.scss"
 import "@/components/tiptap-node/image-node/image-node.scss"
 import "@/components/tiptap-node/paragraph-node/paragraph-node.scss"
@@ -68,7 +70,7 @@ import {
 import { ArrowLeftIcon } from "@/components/tiptap-icons/arrow-left-icon"
 import { HighlighterIcon } from "@/components/tiptap-icons/highlighter-icon"
 import { LinkIcon } from "@/components/tiptap-icons/link-icon"
-import { Code2, MoreHorizontal, Table2, VideoIcon, X } from "lucide-react"
+import { Code2, MonitorPlay, MoreHorizontal, Table2, VideoIcon, X } from "lucide-react"
 
 // --- Hooks ---
 import { useIsBreakpoint } from "@/hooks/use-is-breakpoint"
@@ -211,6 +213,7 @@ const MainToolbarContent = ({
   searchAndReplaceButtonRef,
   isMobile,
   onVideoClick,
+  onYoutubeClick,
   onTableClick,
   onHtmlClick,
   isOverflowOpen,
@@ -223,6 +226,7 @@ const MainToolbarContent = ({
   searchAndReplaceButtonRef: React.RefObject<HTMLButtonElement | null>
   isMobile: boolean
   onVideoClick: () => void
+  onYoutubeClick: () => void
   onTableClick: () => void
   onHtmlClick: () => void
   isOverflowOpen: boolean
@@ -287,6 +291,9 @@ const MainToolbarContent = ({
               </Button>
               <Button aria-label="동영상 삽입" showTooltip tooltip="동영상 삽입" onClick={onVideoClick}>
                 <VideoIcon className="tiptap-button-icon" />
+              </Button>
+              <Button aria-label="유튜브 동영상 삽입" showTooltip tooltip="유튜브 동영상 삽입" onClick={onYoutubeClick}>
+                <MonitorPlay className="tiptap-button-icon" />
               </Button>
               <ImageUploadButton aria-label="이미지 삽입" />
             </div>
@@ -362,6 +369,9 @@ export function SimpleEditor({
   const [tableRows, setTableRows] = useState("3")
   const [tableColumns, setTableColumns] = useState("3")
   const [htmlSource, setHtmlSource] = useState("")
+  const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false)
+  const [youtubeUrl, setYoutubeUrl] = useState("")
+  const [youtubeError, setYoutubeError] = useState("")
   const [isOverflowOpen, setIsOverflowOpen] = useState(false)
 
   const uploadInlineImage = useCallback(
@@ -441,6 +451,7 @@ export function SimpleEditor({
         onError: (error) => onImageError?.(error.message),
       }),
       InlineVideo,
+      YoutubeVideo,
     ],
     content: initialContent,
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getHTML()),
@@ -483,6 +494,27 @@ export function SimpleEditor({
     editor?.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run()
     setTableDialogOpen(false)
   }, [editor, tableColumns, tableRows])
+
+  const insertYoutube = useCallback(() => {
+    const id = youtubeId(youtubeUrl)
+    if (!id) {
+      setYoutubeError("유튜브 영상 주소를 붙여 넣어 주세요. 예: https://youtu.be/...")
+      return
+    }
+    if (!editor) return
+
+    // 사진 등이 선택돼 있어도 지우지 않고 그 뒤에 넣는다
+    const position = insertSelectionRef.current?.to ?? editor.state.selection.to
+    editor.chain().focus().insertContentAt(position, { type: "youtubeVideo", attrs: { id } }).run()
+    insertSelectionRef.current = null
+    setYoutubeDialogOpen(false)
+  }, [editor, youtubeUrl])
+
+  const closeYoutubeDialog = useCallback(() => {
+    insertSelectionRef.current = null
+    setYoutubeDialogOpen(false)
+    editor?.commands.focus()
+  }, [editor])
 
   const insertHtml = useCallback(() => {
     try {
@@ -570,6 +602,17 @@ export function SimpleEditor({
               searchAndReplaceButtonRef={searchAndReplaceButtonRef}
               isMobile={isMobile}
               onVideoClick={() => videoInputRef.current?.click()}
+              onYoutubeClick={() => {
+                if (editor) {
+                  insertSelectionRef.current = {
+                    from: editor.state.selection.from,
+                    to: editor.state.selection.to,
+                  }
+                }
+                setYoutubeUrl("")
+                setYoutubeError("")
+                setYoutubeDialogOpen(true)
+              }}
               onTableClick={() => {
                 if (editor) {
                   insertSelectionRef.current = {
@@ -655,6 +698,57 @@ export function SimpleEditor({
               <div className="simple-editor-dialog-actions">
                 <button type="button" className="simple-editor-dialog-secondary" onClick={() => setTableDialogOpen(false)}>취소</button>
                 <button type="button" className="simple-editor-dialog-primary" onClick={insertTable}>삽입</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {youtubeDialogOpen ? (
+          <div className="simple-editor-dialog-backdrop" role="presentation">
+            <div className="simple-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="youtube-dialog-title">
+              <div className="simple-editor-dialog-header">
+                <div>
+                  <p id="youtube-dialog-title" className="simple-editor-dialog-title">유튜브 동영상 삽입</p>
+                  <p className="simple-editor-dialog-description">유튜브에 올린 영상 주소를 넣으면 글에서 바로 재생돼요.</p>
+                </div>
+                <button type="button" className="simple-editor-dialog-close" aria-label="유튜브 동영상 삽입 닫기" onClick={closeYoutubeDialog}>
+                  <X className="size-4" />
+                </button>
+              </div>
+              <div className="simple-editor-dialog-fields simple-editor-dialog-single">
+                <label>
+                  유튜브 주소
+                  <input
+                    autoFocus
+                    inputMode="url"
+                    placeholder="https://youtu.be/..."
+                    type="url"
+                    value={youtubeUrl}
+                    aria-invalid={youtubeError ? true : undefined}
+                    aria-describedby={youtubeError ? "youtube-dialog-error" : undefined}
+                    onChange={(event) => {
+                      setYoutubeUrl(event.target.value)
+                      setYoutubeError("")
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault()
+                        insertYoutube()
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault()
+                        closeYoutubeDialog()
+                      }
+                    }}
+                  />
+                </label>
+                {youtubeError ? (
+                  <p id="youtube-dialog-error" className="simple-editor-dialog-error" role="alert">{youtubeError}</p>
+                ) : null}
+              </div>
+              <div className="simple-editor-dialog-actions">
+                <button type="button" className="simple-editor-dialog-secondary" onClick={closeYoutubeDialog}>취소</button>
+                <button type="button" className="simple-editor-dialog-primary" disabled={!youtubeUrl.trim()} onClick={insertYoutube}>삽입</button>
               </div>
             </div>
           </div>
