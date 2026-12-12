@@ -21,7 +21,6 @@ import {
   PanelLeft,
   PanelRight,
   RefreshCw,
-  Send,
   Settings,
   Sun,
   UserRound,
@@ -35,12 +34,12 @@ import {
   NAVIGATION_COLLAPSED_COOKIE_KEY,
   NAVIGATION_POSITION_COOKIE_KEY
 } from '@/lib/navigation-preferences';
+import { FeedbackModal } from '@/components/feedback/feedback-modal';
 import { Confirm } from '@/components/ui/confirm';
 import { Modal } from '@/components/ui/modal';
 import { useSiteContext } from '@/app/site-context-provider';
 import { useAuth } from '@/hooks/use-auth';
 import { openNaverOAuth2Popup, openNaverOAuth2UnlinkPopup } from '@/lib/naver-oauth2-popup';
-import { authorizedFetch } from '@/lib/api-fetch';
 import { removeMyRoleMapping } from '@/lib/role-mappings';
 import { useToast } from '@/components/ui/toast';
 import { GlobalSearch } from '@/components/search/global-search';
@@ -422,13 +421,6 @@ export function GlobalShell({
   const [policyOpen, setPolicyOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [inquiryOpen, setInquiryOpen] = useState(false);
-  const [reportEmail, setReportEmail] = useState('');
-  const [reportReason, setReportReason] = useState('');
-  const [reportContent, setReportContent] = useState('');
-  const [inquiryEmail, setInquiryEmail] = useState('');
-  const [inquiryTitle, setInquiryTitle] = useState('');
-  const [inquiryContent, setInquiryContent] = useState('');
-  const [feedbackPending, setFeedbackPending] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginPending, setLoginPending] = useState(false);
   const [extendSessionPending, setExtendSessionPending] = useState(false);
@@ -522,7 +514,6 @@ export function GlobalShell({
       void startNaverLogin();
       return;
     }
-    setReportEmail(user?.email ?? '');
     setReportOpen(true);
   };
 
@@ -531,62 +522,7 @@ export function GlobalShell({
       void startNaverLogin();
       return;
     }
-    setInquiryEmail(user?.email ?? '');
     setInquiryOpen(true);
-  };
-
-  const submitReport = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setFeedbackPending(true);
-    try {
-      const response = await authorizedFetch('/api/mail/send-to-report', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          siteId: SITE_CONTEXT.id,
-          title: reportReason,
-          content: reportContent
-        })
-      });
-      if (!response.ok) {
-        throw new Error('신고 전송에 실패했습니다.');
-      }
-      showToast(`신고가 성공적으로 전송되었습니다.\n회신은 ${reportEmail} 주소로 발송됩니다.`, 'success');
-      setReportReason('');
-      setReportContent('');
-      setReportOpen(false);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : '신고 전송에 실패했습니다.', 'error');
-    } finally {
-      setFeedbackPending(false);
-    }
-  };
-
-  const submitInquiry = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setFeedbackPending(true);
-    try {
-      const response = await authorizedFetch('/api/mail/send-to-helpdesk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          siteId: SITE_CONTEXT.id,
-          title: inquiryTitle,
-          content: inquiryContent
-        })
-      });
-      if (!response.ok) {
-        throw new Error('문의 전송에 실패했습니다.');
-      }
-      showToast(`문의가 성공적으로 전송되었습니다.\n회신은 ${inquiryEmail} 주소로 발송됩니다.`, 'success');
-      setInquiryTitle('');
-      setInquiryContent('');
-      setInquiryOpen(false);
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : '문의 전송에 실패했습니다.', 'error');
-    } finally {
-      setFeedbackPending(false);
-    }
   };
 
   const signOut = () => {
@@ -1135,173 +1071,23 @@ export function GlobalShell({
         </div>
       </Modal>
 
-      <Modal
+      <FeedbackModal
+        type="REPORT"
         open={reportOpen}
-        title="신고하기"
-        description={
-          isAuthenticated
-            ? '부적절한 콘텐츠나 권리침해 내용을 신고합니다.'
-            : '신고 기능은 로그인 후 이용할 수 있습니다.'
-        }
-        size="md"
-        variant="editorial"
         onClose={() => setReportOpen(false)}
-        footer={
-          <>
-            <button
-              className="border-default-separator bg-default-surface text-default-label hover:bg-default-fill border px-4 py-2 text-sm font-semibold transition"
-              type="button"
-              onClick={() => setReportOpen(false)}
-            >
-              닫기
-            </button>
-            <button
-              className="bg-default-primary text-white inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold transition hover:bg-default-primary-muted disabled:cursor-not-allowed disabled:opacity-50"
-              form="reportForm"
-              type="submit"
-              disabled={feedbackPending}
-            >
-              <Send size={15} aria-hidden />
-              보내기
-            </button>
-          </>
-        }
-      >
-        <form id="reportForm" className="space-y-4" onSubmit={submitReport}>
-          <label className="block space-y-2">
-            <span className="text-default-label text-sm font-medium">
-              홈페이지명
-            </span>
-            <input
-              className="form-control"
-              readOnly
-              value={SITE_CONTEXT.name}
-            />
-          </label>
-          <label className="block space-y-2">
-            <span className="text-default-label text-sm font-medium">
-              이메일
-            </span>
-            <input
-              className="form-control"
-              type="email"
-              placeholder="name@example.com"
-              name="email"
-              value={reportEmail}
-              readOnly
-              required
-            />
-          </label>
-          <fieldset className="space-y-2" disabled={feedbackPending}>
-            <legend className="text-default-label text-sm font-medium">
-              신고사유
-            </legend>
-            {[
-              '음란성 또는 청소년에게 부적합한 내용',
-              '부적합한 스팸성 내용',
-              '기타'
-            ].map((reason) => (
-              <label
-                key={reason}
-                className="text-default-secondary-label flex items-center gap-2 text-sm"
-              >
-                <input
-                  className="form-choice"
-                  type="radio"
-                  name="reportReason"
-                  value={reason}
-                  checked={reportReason === reason}
-                  onChange={(event) => setReportReason(event.target.value)}
-                  required
-                />
-                {reason}
-              </label>
-            ))}
-          </fieldset>
-          <label className="block space-y-2">
-            <span className="text-default-label text-sm font-medium">
-              상세내용
-            </span>
-            <textarea
-              className="form-control form-textarea h-28 resize-none"
-              name="content"
-              value={reportContent}
-              onChange={(event) => setReportContent(event.target.value)}
-              required
-            />
-          </label>
-        </form>
-      </Modal>
+        email={user?.email ?? ''}
+        siteId={SITE_CONTEXT.id}
+        siteName={SITE_CONTEXT.name}
+      />
 
-      <Modal
+      <FeedbackModal
+        type="INQUIRY"
         open={inquiryOpen}
-        title="문의하기"
-        description={
-          isAuthenticated
-            ? '서비스 이용 중 궁금한 점을 문의합니다.'
-            : '문의 기능은 로그인 후 이용할 수 있습니다.'
-        }
-        size="md"
-        variant="editorial"
         onClose={() => setInquiryOpen(false)}
-        footer={
-          <>
-            <button
-              className="border-default-separator bg-default-surface text-default-label hover:bg-default-fill border px-4 py-2 text-sm font-semibold transition"
-              type="button"
-              onClick={() => setInquiryOpen(false)}
-            >
-              닫기
-            </button>
-            <button
-              className="bg-default-primary text-white inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold transition hover:bg-default-primary-muted disabled:cursor-not-allowed disabled:opacity-50"
-              form="inquiryForm"
-              type="submit"
-              disabled={feedbackPending}
-            >
-              <Send size={15} aria-hidden />
-              보내기
-            </button>
-          </>
-        }
-      >
-        <form id="inquiryForm" className="space-y-4" onSubmit={submitInquiry}>
-          <label className="block space-y-2">
-            <span className="text-default-label text-sm font-medium">
-              이메일
-            </span>
-            <input
-              className="form-control"
-              type="email"
-              placeholder="name@example.com"
-              name="email"
-              value={inquiryEmail}
-              readOnly
-              required
-            />
-          </label>
-          <label className="block space-y-2">
-            <span className="text-default-label text-sm font-medium">제목</span>
-            <input
-              className="form-control"
-              name="title"
-              value={inquiryTitle}
-              onChange={(event) => setInquiryTitle(event.target.value)}
-              required
-            />
-          </label>
-          <label className="block space-y-2">
-            <span className="text-default-label text-sm font-medium">내용</span>
-            <textarea
-              className="form-control form-textarea h-32 resize-none"
-              name="content"
-              value={inquiryContent}
-              onChange={(event) => setInquiryContent(event.target.value)}
-              required
-            />
-          </label>
-        </form>
-      </Modal>
+        email={user?.email ?? ''}
+        siteId={SITE_CONTEXT.id}
+        siteName={SITE_CONTEXT.name}
+      />
     </div>
   );
 }
