@@ -43,12 +43,16 @@ const ALLOWED_TAGS = [
 
 const ALLOWED_ATTRIBUTES = {
   '*': ['style'],
+  div: ['data-block', 'data-youtube'],
   a: ['href'],
   img: ['src', 'alt'],
   video: ['src', 'controls', 'aria-label'],
   input: ['type', 'checked', 'disabled'],
   code: ['class']
 };
+
+// 유튜브 동영상 블록(div.ss-video[data-youtube] > a.ss-video-link > img). 서버 ArticleHtmlSanitizer도 허용한다.
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 const LENGTH = '(?:0|[0-9]{1,3}(?:\\.[0-9]+)?(?:px|pt)|[0-9](?:\\.[0-9]+)?(?:em|rem)|(?:100|[0-9]{1,2})(?:\\.[0-9]+)?%)';
 const COLOR = '(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|rgba?\\([0-9.,%\\s]+\\))';
@@ -89,11 +93,22 @@ export function sanitizeArticleHtml(html: string): string {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: ALLOWED_ATTRIBUTES,
     allowedClasses: {
-      code: ['language-*']
+      code: ['language-*'],
+      div: ['ss-block', 'ss-video'],
+      a: ['ss-video-link']
     },
     allowedStyles: ALLOWED_ARTICLE_STYLES,
     allowedSchemes: ['http', 'https'],
     allowProtocolRelative: false,
-    disallowedTagsMode: 'discard'
+    disallowedTagsMode: 'discard',
+    transformTags: {
+      div: (tagName, attribs) => {
+        if (attribs['data-youtube'] === undefined || YOUTUBE_ID.test(attribs['data-youtube'])) {
+          return { tagName, attribs };
+        }
+        const { 'data-youtube': _invalid, ...rest } = attribs;
+        return { tagName, attribs: rest };
+      }
+    }
   });
 }

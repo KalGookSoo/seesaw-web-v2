@@ -3,10 +3,17 @@
 import { useEffect, useRef } from 'react';
 
 import styles from '@/components/articles/article-viewer.module.css';
+import '@/components/articles/ss-blocks.css';
 import { sanitizeArticleHtml } from '@/lib/sanitize-article-html';
+import { enhanceStaticContent } from '@/lib/static-content-enhance';
 
 function addImageLoadingFrames(content: string): string {
   return content.replace(/<img\b[^>]*>/gi, (imageTag) => {
+    // 유튜브 썸네일은 동영상 블록이 틀을 그리므로 로딩 틀을 씌우지 않는다.
+    if (/\bsrc=["']https:\/\/i\.ytimg\.com\//i.test(imageTag)) {
+      return imageTag;
+    }
+
     const imageWithClass = imageTag.includes('class=')
       ? imageTag.replace(/class=["']([^"']*)["']/i, (_match, className: string) => `class="${className} ${styles.viewerImage}"`)
       : imageTag.replace('<img', `<img class="${styles.viewerImage}"`);
@@ -62,6 +69,9 @@ export function ArticleViewer({
 
     return () => cleanups.forEach((cleanup) => cleanup());
   }, [framedContent]);
+
+  // 유튜브 동영상 블록의 썸네일을 누르면 재생기로 바꾼다. 다른 정적 컨텐츠 블록 class는 sanitizer가 걸러 낸다.
+  useEffect(() => (viewerRef.current ? enhanceStaticContent(viewerRef.current) : undefined), [framedContent]);
 
   return (
     <div
