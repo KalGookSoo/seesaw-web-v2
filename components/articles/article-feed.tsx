@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle, Pin } from 'lucide-react';
+import { Heart, MessageCircle, Pin } from 'lucide-react';
 
 import type { ArticleResponse } from '@/types/article';
 import type { PagedModel } from '@/types/common';
@@ -122,6 +122,11 @@ function FeedArticle({ article }: Readonly<{ article: ArticleResponse }>) {
             <span className="inline-flex items-center gap-1">
               <MessageCircle className="size-3.5" />
               {article.replies?.length ?? 0}
+            </span>
+            <span aria-hidden>|</span>
+            <span className="inline-flex items-center gap-1">
+              <Heart className="size-3.5" />
+              {article.votes?.length ?? 0}
             </span>
           </div>
         </div>

@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Eye,
   Grid2X2,
+  Heart,
   Inbox,
   List,
   MessageCircle,
@@ -126,6 +127,11 @@ function ArticleMeta({
       <span className="inline-flex items-center gap-1">
         <MessageCircle className="size-3.5" />
         {article.replies?.length ?? 0}
+      </span>
+      <span aria-hidden>|</span>
+      <span className="inline-flex items-center gap-1">
+        <Heart className="size-3.5" />
+        {article.votes?.length ?? 0}
       </span>
       {showViews ? (
         <>
