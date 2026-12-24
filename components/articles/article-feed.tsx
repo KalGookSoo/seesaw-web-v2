@@ -75,7 +75,7 @@ function FeedArticle({ article }: Readonly<{ article: ArticleResponse }>) {
     >
       <Link
         href={toArticleHref(article)}
-        className={`group relative flex flex-col ${thumbnail ? 'size-full' : 'bg-default-surface min-h-72'}`}
+        className={`group relative flex flex-col ${thumbnail ? 'size-full' : 'bg-default-surface h-full min-h-72'}`}
       >
         {thumbnail ? (
           <>
@@ -90,7 +90,7 @@ function FeedArticle({ article }: Readonly<{ article: ArticleResponse }>) {
           </>
         ) : null}
         <div
-          className={`relative z-10 flex h-full flex-col p-5 sm:p-6 ${thumbnail ? 'text-white' : ''}`}
+          className={`relative z-10 flex flex-1 flex-col p-5 sm:p-6 ${thumbnail ? 'text-white' : ''}`}
         >
           <div
             className={`flex items-center gap-2 text-xs ${thumbnail ? 'text-white/75' : 'text-default-tertiary-label'}`}
@@ -108,7 +108,7 @@ function FeedArticle({ article }: Readonly<{ article: ArticleResponse }>) {
             {article.title}
           </h2>
           <p
-            className={`mt-4 line-clamp-4 text-sm leading-7 break-words ${thumbnail ? 'text-white/85' : 'text-default-secondary-label'}`}
+            className={`my-4 line-clamp-4 text-sm leading-7 break-words ${thumbnail ? 'text-white/85' : 'text-default-secondary-label'}`}
           >
             {content || '본문 미리보기가 없습니다.'}
           </p>
