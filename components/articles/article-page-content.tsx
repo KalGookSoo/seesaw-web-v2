@@ -122,15 +122,11 @@ function ArticleMeta({
       <span>{article.maskedAuthor ?? article.createdBy ?? '익명'}</span>
       <span aria-hidden>|</span>
       <span>{formatDate(article.createdDate)}</span>
-      {article.replies?.length ? (
-        <>
-          <span aria-hidden>|</span>
-          <span className="inline-flex items-center gap-1">
-            <MessageCircle className="size-3.5" />
-            {article.replies.length}
-          </span>
-        </>
-      ) : null}
+      <span aria-hidden>|</span>
+      <span className="inline-flex items-center gap-1">
+        <MessageCircle className="size-3.5" />
+        {article.replies?.length ?? 0}
+      </span>
       {showViews ? (
         <>
           <span aria-hidden>|</span>
