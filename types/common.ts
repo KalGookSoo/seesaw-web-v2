@@ -1,10 +1,8 @@
 export type BaseEntity = Readonly<{
   id?: string | null;
   createdBy?: string | null;
-  createdIp?: string | null;
   createdDate?: string | null;
   lastModifiedBy?: string | null;
-  lastModifiedIp?: string | null;
   lastModifiedDate?: string | null;
   version?: number | null;
 }>;

@@ -42,10 +42,8 @@ export type MoveCategoryRequest = Readonly<{
 export type CategoryResponse = Readonly<{
   id: string;
   createdBy?: string | null;
-  createdIp?: string | null;
   createdDate?: string | null;
   lastModifiedBy?: string | null;
-  lastModifiedIp?: string | null;
   lastModifiedDate?: string | null;
   parentId?: string | null;
   parent?: CategoryResponse | null;

@@ -25,10 +25,8 @@ export type CreateSiteRequest = Readonly<{
 export type SiteResponse = Readonly<{
   id: string;
   createdBy?: string | null;
-  createdIp?: string | null;
   createdDate?: string | null;
   lastModifiedBy?: string | null;
-  lastModifiedIp?: string | null;
   lastModifiedDate?: string | null;
   parentId?: string | null;
   parent?: SiteResponse | null;

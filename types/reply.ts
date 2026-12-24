@@ -20,10 +20,8 @@ export type UpdateReplyRequest = Readonly<{
 export type ReplyResponse = Readonly<{
   id: string;
   createdBy?: string | null;
-  createdIp?: string | null;
   createdDate?: string | null;
   lastModifiedBy?: string | null;
-  lastModifiedIp?: string | null;
   lastModifiedDate?: string | null;
   parentId?: string | null;
   parent?: ReplyResponse | null;

@@ -3,10 +3,8 @@ import type { BaseEntity } from '@/types/common';
 export type CodeResponse = Readonly<{
   id: string;
   createdBy?: string | null;
-  createdIp?: string | null;
   createdDate?: string | null;
   lastModifiedBy?: string | null;
-  lastModifiedIp?: string | null;
   lastModifiedDate?: string | null;
   parentId?: string | null;
   parent?: CodeResponse | null;
