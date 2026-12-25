@@ -115,14 +115,14 @@ function getCategoryHref(category: CategoryResponse): string | null {
 
 function isCategoryActive(
   category: CategoryResponse,
-  currentCategory: CategoryResponse | null
+  currentCategory: CategoryResponse | null | undefined
 ): boolean {
   return currentCategory?.id === category.id;
 }
 
 function isChildCategoryActive(
   category: CategoryResponse,
-  currentCategory: CategoryResponse | null
+  currentCategory: CategoryResponse | null | undefined
 ): boolean {
   return currentCategory?.id === category.id;
 }
@@ -231,7 +231,7 @@ function NavigationCategoryGroup({
 }: Readonly<{
   category: CategoryResponse;
   collapsed: boolean;
-  currentCategory: CategoryResponse | null;
+  currentCategory: CategoryResponse | null | undefined;
   onNavigate?: () => void;
 }>) {
   const children = category.children?.filter((child) => child.exposed) ?? [];
@@ -299,7 +299,7 @@ function SideNavigation({
   categories
 }: Readonly<{
   collapsed: boolean;
-  currentCategory: CategoryResponse | null;
+  currentCategory: CategoryResponse | null | undefined;
   navigationPosition: NavigationPosition;
   onOpenInquiry: () => void;
   onOpenPolicy: () => void;

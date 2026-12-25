@@ -27,6 +27,7 @@ import {
   ArticleManagementActions,
   ArticleReplies
 } from '@/components/articles/article-detail-actions';
+import { ArticleCategoryRegistrar } from '@/components/articles/article-category-registrar';
 import { ArticleListLink } from '@/components/articles/article-list-link';
 import { ArticleViewer } from '@/components/articles/article-viewer';
 import { AttachmentList } from '@/components/attachments/attachment-list';
@@ -212,6 +213,7 @@ function ArticleDetailError({
 
   return (
     <main className={`${styles.page} text-default-label flex min-h-full items-center px-4 py-12 sm:px-6`}>
+      <ArticleCategoryRegistrar categoryId={null} />
       <section
         className={`${panelClassName} mx-auto w-full max-w-xl p-7 sm:p-9`}
       >
@@ -368,6 +370,7 @@ export default async function ArticleDetailPage({
 
   return (
     <main className={`${styles.page} text-default-label min-h-full`}>
+      <ArticleCategoryRegistrar categoryId={category?.id ?? null} />
       <script
         dangerouslySetInnerHTML={{
           __html: toArticleJsonLd(article, canonicalUrl)
