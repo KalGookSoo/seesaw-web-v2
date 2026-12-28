@@ -1,0 +1,141 @@
+name: Deploy Daejeonstickybook
+
+# prod 브랜치에 포함된 v* 태그를 푸시하면 빌드해서 WAS로 보내고 서버의 deploy.sh를 호출한다.
+# 파일 교체와 재시작은 deploy.sh가 맡는다. deploy.sh는 저장소에 두지 않고 서버에서 직접 관리한다.
+#
+# GitHub prod 환경 시크릿
+# - SSH_PRIVATE_KEY, REMOTE_HOST, REMOTE_USER: WAS 접속 정보
+# - REMOTE_DIR: 서버의 앱 폴더(deploy.sh와 .env.production이 있는 곳)
+# - ENV_PRODUCTION: 빌드에 쓰는 .env.production 내용
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  check_branch:
+    runs-on: ubuntu-latest
+    outputs:
+      on_prod_branch: ${{ steps.check_branch.outputs.on_prod_branch }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check if tag is on prod branch
+        id: check_branch
+        run: |
+          BRANCH=$(git branch -r --contains "$GITHUB_SHA" | grep -v HEAD | sed -e 's/^[[:space:]]*//' -e 's/^origin\///')
+          echo "Branch containing tag: $BRANCH"
+          if echo "$BRANCH" | grep -qx "prod"; then
+            echo "Tag is on prod branch. Proceeding."
+            echo "on_prod_branch=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Tag is not on prod branch. Skipping."
+            echo "on_prod_branch=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check_branch
+    if: needs.check_branch.outputs.on_prod_branch == 'true'
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.get_version.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: node --test tests/*.test.mjs
+
+      - name: Extract version from tag
+        id: get_version
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "Release version: $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build with Next.js
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: |
+          if [ -z "$ENV_PRODUCTION" ]; then
+            echo "Error: ENV_PRODUCTION secret is not set."
+            exit 1
+          fi
+          # 화면에 표시되는 버전(package.json)을 태그에 맞춘다.
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          printf '%s\n' "$ENV_PRODUCTION" > .env.production
+          npm run build
+
+      - name: Package standalone server
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+
+          # sharp는 CPU별 바이너리를 쓴다. 서버가 ARM이어도 실행되도록 arm64용을 함께 담는다.
+          SHARP_VERSION=$(node -p "require('sharp/package.json').version")
+          npm install --prefix "$RUNNER_TEMP/sharp-arm64" --no-save --os=linux --cpu=arm64 --libc=glibc "sharp@$SHARP_VERSION"
+          cp -r "$RUNNER_TEMP"/sharp-arm64/node_modules/@img/sharp-*linux-arm64 .next/standalone/node_modules/@img/
+
+          # 산출물은 GitHub Release에 올라가므로 비밀값이 든 .env 파일을 뺀다. 실행할 때는 서버에 있는 .env.production을 쓴다.
+          rm -f .next/standalone/.env*
+          tar -czf "daejeonstickybook-$VERSION.tar.gz" -C .next/standalone .
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: daejeonstickybook-release-${{ steps.get_version.outputs.version }}
+          path: daejeonstickybook-*.tar.gz
+          retention-days: 7
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: false
+          files: daejeonstickybook-*.tar.gz
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+      REMOTE_USER: ${{ secrets.REMOTE_USER }}
+      REMOTE_DIR: ${{ secrets.REMOTE_DIR }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: daejeonstickybook-release-${{ needs.build.outputs.version }}
+          path: ./artifacts
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Deploy to remote server
+        run: |
+          scp -o StrictHostKeyChecking=no "artifacts/daejeonstickybook-$VERSION.tar.gz" $REMOTE_USER@$REMOTE_HOST:$REMOTE_DIR/
+          ssh $REMOTE_USER@$REMOTE_HOST "$REMOTE_DIR/deploy.sh $VERSION"
+
+      - name: Verify application
+        run: |
+          # /site-icon은 API가 멈춰 있어도 응답하므로 앱과 sharp가 서버에서 도는지 함께 확인된다.
+          ssh $REMOTE_USER@$REMOTE_HOST "curl -fsS -o /dev/null --retry 10 --retry-delay 3 --retry-connrefused 'http://localhost:3200/site-icon?size=32'"
