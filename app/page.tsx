@@ -16,13 +16,26 @@ const domainName = `${APPLICATION_NAME}.seesaw.me.kr`;
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteContext(domainName);
   const title = site.name?.trim() || 'Seesaw';
-  const description = site.description?.trim() || site.intro?.trim() || undefined;
+  const siteDescription = site.description?.trim();
+  const description = siteDescription || site.intro?.trim() || undefined;
+  const introduction = toIntroduction(site.intro, site.content);
   const image = site.profileImage ? `/api/attachments/${encodeURIComponent(site.profileImage.id)}` : undefined;
   return {
+    title: { absolute: siteDescription ? `${title} | ${siteDescription}` : title },
+    description: introduction || description,
     alternates: { canonical: '/' },
     openGraph: { type: 'website', title, description, url: '/', siteName: title, images: image ? [image] : undefined },
     twitter: { card: image ? 'summary_large_image' : 'summary', title, description, images: image ? [image] : undefined }
   };
+}
+
+// 검색 결과에 표시할 설명: 사이트 소개 제목과 본문을 한 문단으로 잇는다.
+function toIntroduction(...parts: ReadonlyArray<string | null | undefined>): string {
+  return parts
+    .map((part) => part?.replace(/\s+/g, ' ').trim())
+    .filter((part): part is string => Boolean(part))
+    .map((part) => (/[.!?]$/.test(part) ? part : `${part}.`))
+    .join(' ');
 }
 
 function isVisibleChildCategory(category: CategoryResponse): boolean {
