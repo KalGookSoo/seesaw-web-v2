@@ -203,8 +203,8 @@ export function FeedbackModal({
           <span className="text-default-label block text-sm font-medium">
             {texts.contentLabel}
           </span>
-          {/* 모달 안에서는 편집기 높이를 줄이고, 모바일에서 화면 아래에 붙는 도구 막대를 편집기 위에 고정하고 줄을 바꾼다. */}
-          <div className="[&_.simple-editor-wrapper]:h-80! [&_.simple-editor-wrapper]:min-h-0! [&_.tiptap-toolbar]:sticky! [&_.tiptap-toolbar]:top-0! [&_.tiptap-toolbar]:bottom-auto! [&_.tiptap-toolbar]:h-auto! [&_.tiptap-toolbar]:flex-wrap!">
+          {/* 모달 안에서는 편집기 높이를 줄인다. */}
+          <div className="[&_.simple-editor-wrapper]:h-80! [&_.simple-editor-wrapper]:min-h-0!">
             <ArticleEditor
               initialContent={initialContent}
               onChange={setContent}

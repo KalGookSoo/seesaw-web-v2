@@ -114,6 +114,30 @@ body,
   border-color: var(--tt-gray-dark-a-200);
 }
 
+.simple-editor-toolbar-scroll {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+// 링크 입력란이 좁은 화면에서 뒤로 가기 버튼을 덮지 않고 툴바가 스크롤되게 한다
+.simple-editor-wrapper .tiptap-toolbar > .tiptap-card {
+  flex-shrink: 0;
+}
+
 .simple-editor-toolbar-more {
   position: relative;
   flex: 0 0 auto;
@@ -331,10 +355,17 @@ body,
 
 @media screen and (max-width: 480px) {
   .simple-editor-search-and-replace {
-    top: 0.5rem;
     left: 0.5rem;
     width: auto;
-    max-height: calc(100dvh - 1rem);
+  }
+
+  // 좁은 화면에서는 메뉴가 왼쪽으로 잘리지 않도록 툴바 오른쪽 끝에 맞춘다
+  .simple-editor-toolbar-more {
+    position: static;
+  }
+
+  .simple-editor-toolbar-menu {
+    right: 0.5rem;
   }
 
   .simple-editor-content .tiptap.ProseMirror.simple-editor {
