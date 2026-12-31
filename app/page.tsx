@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { CategoryResponse } from '@/types/category';
 import { APPLICATION_NAME } from '@/lib/application-constants';
+import { fetchHomeArticles } from '@/lib/articles-server';
 import { toAttachmentUrl } from '@/lib/home-summary';
 import { getSiteContext } from '@/lib/site';
 import { CategoryAnchorLink } from '@/components/home/category-anchor-link';
@@ -68,6 +69,13 @@ export default async function Home() {
       .sort(bySiteExposedOrder);
     const boardCount = visibleCategories.filter((category) => category.type === 'BOARD').length;
     const scheduleCount = visibleCategories.filter((category) => category.type === 'SCHEDULE').length;
+    const initialArticles = Object.fromEntries(
+      await Promise.all(
+        visibleCategories
+          .filter((category) => category.type === 'BOARD')
+          .map(async (category) => [category.id, await fetchHomeArticles(category.id)] as const)
+      )
+    );
     const establishedYear = site.createdDate ? new Date(site.createdDate).getFullYear() : null;
 
     return (
@@ -165,7 +173,7 @@ export default async function Home() {
               <p className={editorial.label}>Archive · Latest records</p>
               <span className={editorial.label}>Scroll to read</span>
             </div>
-            <HomeSummarySections categories={categories} />
+            <HomeSummarySections categories={categories} initialArticles={initialArticles} />
           </ContentContainer>
         </section>
       </main>

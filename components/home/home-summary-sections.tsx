@@ -44,6 +44,7 @@ type LoadState<T> =
 
 type HomeSummarySectionsProps = Readonly<{
   categories: readonly CategoryResponse[];
+  initialArticles: Readonly<Record<string, readonly ArticleResponse[] | null>>;
 }>;
 
 function isChildCategory(category: CategoryResponse): boolean {
@@ -262,15 +263,25 @@ function ArticleMagazineGrid({
 }
 
 function BoardCategorySection({
-  category
-}: Readonly<{ category: CategoryResponse }>) {
-  const [state, setState] = useState<LoadState<readonly ArticleResponse[]>>({
+  category,
+  initialArticles
+}: Readonly<{
+  category: CategoryResponse;
+  initialArticles: readonly ArticleResponse[] | null;
+}>) {
+  const [fetchedState, setState] = useState<LoadState<readonly ArticleResponse[]>>({
     status: 'loading',
     data: null,
     message: null
   });
+  const state: LoadState<readonly ArticleResponse[]> = initialArticles
+    ? { status: 'success', data: initialArticles, message: null }
+    : fetchedState;
+  const needsFetch = initialArticles === null;
 
   useEffect(() => {
+    if (!needsFetch) return;
+
     const controller = new AbortController();
 
     fetchRecentArticles(category.id, { signal: controller.signal })
@@ -290,7 +301,7 @@ function BoardCategorySection({
       });
 
     return () => controller.abort();
-  }, [category.id]);
+  }, [category.id, needsFetch]);
 
   return (
     <section
@@ -532,7 +543,7 @@ function SectionHeader({
   );
 }
 
-export function HomeSummarySections({ categories }: HomeSummarySectionsProps) {
+export function HomeSummarySections({ categories, initialArticles }: HomeSummarySectionsProps) {
   const exposedCategories = [...categories]
     .filter(
       (category) =>
@@ -548,7 +559,11 @@ export function HomeSummarySections({ categories }: HomeSummarySectionsProps) {
         category.type === 'SCHEDULE' ? (
           <ScheduleCategorySection key={category.id} category={category} />
         ) : (
-          <BoardCategorySection key={category.id} category={category} />
+          <BoardCategorySection
+            key={category.id}
+            category={category}
+            initialArticles={initialArticles[category.id] ?? null}
+          />
         )
       ))}
     </div>

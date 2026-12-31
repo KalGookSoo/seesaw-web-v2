@@ -51,6 +51,59 @@ export async function fetchArticles(
   return response.json();
 }
 
+const HOME_ARTICLES_TIMEOUT_MS = 1500;
+const HOME_PLAIN_CONTENT_LENGTH = 300;
+
+/**
+ * 홈의 게시판 구역에 처음부터 표시할 최근 글을 조회한다.
+ * 실패하거나 제한 시간을 넘기면 null을 반환하고, 화면은 브라우저에서 다시 조회한다.
+ */
+export async function fetchHomeArticles(
+  categoryId: string
+): Promise<ArticleResponse[] | null> {
+  const params = new URLSearchParams({
+    categoryId,
+    categoryType: 'BOARD',
+    page: '0',
+    size: '5',
+    sort: 'article.createdDate,desc'
+  });
+
+  try {
+    const response = await serverApiFetch(`/articles?${params.toString()}`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(HOME_ARTICLES_TIMEOUT_MS)
+    });
+    assertOk(response, '최근 게시글을 조회할 수 없습니다.');
+    const page = (await response.json()) as PagedModel<ArticleResponse>;
+    return page.content.map(toHomeArticle);
+  } catch (error) {
+    console.error(`홈 최근 게시글 조회 실패. categoryId=${categoryId}`, error);
+    return null;
+  }
+}
+
+// 본문 전체가 HTML에 실리지 않도록 홈 카드에 필요한 값만 남긴다.
+function toHomeArticle(article: ArticleResponse): ArticleResponse {
+  const plainContent =
+    article.plainContent ?? (article.content ?? '').replace(/<[^>]*>/g, '');
+  const thumbnail = article.inlineImages?.find((image) => Boolean(image.id));
+
+  return {
+    id: article.id,
+    url: article.url,
+    title: article.title,
+    plainContent: plainContent
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, HOME_PLAIN_CONTENT_LENGTH),
+    inlineImages: thumbnail ? [thumbnail] : [],
+    maskedAuthor: article.maskedAuthor ?? article.createdBy,
+    createdDate: article.createdDate
+  };
+}
+
 export async function fetchFixedArticles(
   categoryId: string
 ): Promise<ArticleResponse[]> {
